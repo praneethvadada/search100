@@ -1,7 +1,9 @@
 'use server';
 
 import type {
+  AdminClaim,
   AdminInstitutionDetail,
+  AdminOwner,
   AdminMedia,
   AdminUser,
   AuthTokens,
@@ -189,4 +191,27 @@ export async function updateTeamMember(
 
 export async function resetTeamPassword(userId: number): Promise<ActionResult<CreatedAdminUser>> {
   return attempt(() => api<CreatedAdminUser>(`/admin/team/users/${positive(userId)}/password`, { method: 'POST' }));
+}
+
+// ───────────────────────── Owners ─────────────────────────
+
+export async function decideClaim(claimId: number, decision: 'approve' | 'reject', note: string): Promise<ActionResult<AdminClaim>> {
+  const path = decision === 'approve' ? 'approve' : 'reject';
+  return attempt(() =>
+    api<AdminClaim>(`/admin/claims/${positive(claimId)}/${path}`, { method: 'POST', body: note.trim() ? { note: note.trim() } : {} }),
+  );
+}
+
+export async function setOwnerActive(userId: number, isActive: boolean): Promise<ActionResult<AdminOwner>> {
+  return attempt(() => api<AdminOwner>(`/admin/owners/${positive(userId)}`, { method: 'PATCH', body: { isActive } }));
+}
+
+export async function resetOwnerPassword(userId: number): Promise<ActionResult<CreatedAdminUser>> {
+  return attempt(() => api<CreatedAdminUser>(`/admin/owners/${positive(userId)}/password`, { method: 'POST' }));
+}
+
+export async function removeOwnerAccess(userId: number, institutionId: number): Promise<ActionResult<AdminOwner>> {
+  return attempt(() =>
+    api<AdminOwner>(`/admin/owners/${positive(userId)}/listings/${positive(institutionId)}`, { method: 'DELETE' }),
+  );
 }

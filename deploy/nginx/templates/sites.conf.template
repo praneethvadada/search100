@@ -1,4 +1,4 @@
-# ${SITE_DOMAIN} and ${ADMIN_DOMAIN} are filled in from deploy/.env when NGINX starts.
+# ${SITE_DOMAIN}, ${ADMIN_DOMAIN} and ${OWNER_DOMAIN} are filled in from deploy/.env when NGINX starts.
 
 # Requests for any other host name are dropped.
 server {
@@ -21,7 +21,7 @@ server {
 server {
   listen 80;
   listen [::]:80;
-  server_name ${SITE_DOMAIN} www.${SITE_DOMAIN} ${ADMIN_DOMAIN};
+  server_name ${SITE_DOMAIN} www.${SITE_DOMAIN} ${ADMIN_DOMAIN} ${OWNER_DOMAIN};
   return 301 https://$host$request_uri;
 }
 
@@ -99,5 +99,28 @@ server {
 
   location / {
     proxy_pass http://admin;
+  }
+}
+
+# ── Owner site ── open to anyone: institutions sign up here. Not behind Cloudflare Access.
+server {
+  listen 443 ssl;
+  listen [::]:443 ssl;
+  http2 on;
+  server_name ${OWNER_DOMAIN};
+  ssl_certificate /etc/nginx/certs/origin.pem;
+  ssl_certificate_key /etc/nginx/certs/origin.key;
+  add_header Strict-Transport-Security "max-age=31536000" always;
+  # Photos and videos go from the browser straight to S3, so requests stay small.
+  client_max_body_size 2m;
+
+  # Sign-in and sign-up forms post to their own pages.
+  location ~ ^/(login|register)$ {
+    limit_req zone=signin burst=10 nodelay;
+    proxy_pass http://owner;
+  }
+
+  location / {
+    proxy_pass http://owner;
   }
 }

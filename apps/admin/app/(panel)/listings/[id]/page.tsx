@@ -9,7 +9,7 @@ import { MediaManager } from '@/components/media-manager';
 import { Card, Notice, PageHeader, PublicationBadge, VerificationBadge } from '@/components/ui';
 import { can, getListing, getMe, getOptions } from '@/lib/api';
 import { config } from '@/lib/config';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatPhone } from '@/lib/format';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> };
 
@@ -71,6 +71,11 @@ export default async function ListingPage({ params, searchParams }: Props) {
             Add a cover photo and contact details, then publish it. Nothing shows on the site until then.
           </Notice>
         )}
+        {listing.submittedAt && !listing.publishedAt && !archived && (
+          <Notice tone="info" title="Sent in by the owner">
+            Check the details and photos, and call the number before publishing. The owner can still change the name and address until then.
+          </Notice>
+        )}
         {archived && <Notice tone="warning" title="This listing is archived">It is not on the site and cannot be edited.</Notice>}
       </div>
 
@@ -91,6 +96,34 @@ export default async function ListingPage({ params, searchParams }: Props) {
                 <span className="font-mono text-caption">{listing.publicId}</span>
               </Row>
             </dl>
+          </Card>
+          <Card title="Owners" id="owners" description="Accounts that can edit this listing from the owner site.">
+            {listing.owners.length ? (
+              <ul className="space-y-3 text-body-sm">
+                {listing.owners.map((owner) => (
+                  <li key={owner.userId}>
+                    <p className="font-semibold text-ink">
+                      {owner.name}
+                      {owner.role === 'MANAGER' && <span className="ml-1.5 text-caption font-normal text-ink-subtle">manager</span>}
+                    </p>
+                    <p className="text-caption text-ink-muted">
+                      {owner.email}
+                      {owner.phone && <> · {formatPhone(owner.phone)}</>}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-body-sm text-ink-muted">No owner manages it yet.</p>
+            )}
+            {listing.ownerUpdatedAt && (
+              <p className="mt-3 text-caption text-ink-subtle">Owner last edited it {formatDateTime(listing.ownerUpdatedAt)}.</p>
+            )}
+            {listing.owners.length > 0 && can(me, 'owners.manage') && (
+              <Link href="/owners" className="mt-2 inline-block text-label text-brand hover:underline">
+                Manage owner accounts
+              </Link>
+            )}
           </Card>
           <Card title="History" id="history">
             {listing.activity.length ? (

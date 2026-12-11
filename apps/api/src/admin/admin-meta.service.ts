@@ -65,7 +65,7 @@ export class AdminMetaService {
     const live = { deletedAt: null };
     const published = { ...live, publicationStatus: 'PUBLISHED' as const };
     const staleBefore = new Date(Date.now() - STALE_AFTER_DAYS * 24 * 3600 * 1000);
-    const [byStatus, verified, stale, withoutPhotos, recent, pending, failing, oldest] = await Promise.all([
+    const [byStatus, verified, stale, withoutPhotos, recent, pending, failing, oldest, claims, submissions] = await Promise.all([
       this.prisma.institution.groupBy({ by: ['publicationStatus'], where: live, _count: { _all: true } }),
       this.prisma.institution.count({ where: { ...live, verificationStatus: 'VERIFIED' } }),
       this.prisma.institution.count({
@@ -78,6 +78,8 @@ export class AdminMetaService {
       this.prisma.outboxEvent.count({ where: { processedAt: null } }),
       this.prisma.outboxEvent.count({ where: { processedAt: null, lastError: { not: null } } }),
       this.prisma.outboxEvent.findFirst({ where: { processedAt: null }, orderBy: { id: 'asc' }, select: { createdAt: true } }),
+      this.prisma.ownershipClaim.count({ where: { status: 'PENDING', institution: { deletedAt: null } } }),
+      this.prisma.institution.count({ where: { ...live, submittedAt: { not: null }, publishedAt: null } }),
     ]);
     const count = (status: string) => byStatus.find((s) => s.publicationStatus === status)?._count._all ?? 0;
     return {
@@ -91,6 +93,7 @@ export class AdminMetaService {
         withoutPhotos,
       },
       recent,
+      requests: { claims, submissions },
       queue: {
         pending,
         failing,

@@ -1,6 +1,6 @@
 import type { AdminInstitutionDetail, AdminOptions, CurrentUser } from '@search100/contracts';
 import { cookies, headers } from 'next/headers';
-import { notFound, redirect } from 'next/navigation';
+import { notFound, redirect, unstable_rethrow } from 'next/navigation';
 import { cache } from 'react';
 import { config } from './config';
 import { ACCESS_COOKIE } from './session';
@@ -84,6 +84,16 @@ export const getMe = cache((): Promise<CurrentUser> => api<CurrentUser>('/auth/m
 export function can(user: Pick<CurrentUser, 'permissions'>, permission: string): boolean {
   return user.permissions.includes('*') || user.permissions.includes(permission);
 }
+
+/** For the menu badge. A failure here must not break every page, so it counts as nothing waiting. */
+export const getRequestCount = cache(async (): Promise<number> => {
+  try {
+    return (await api<{ waiting: number }>('/admin/requests/count')).waiting;
+  } catch (error) {
+    unstable_rethrow(error);
+    return 0;
+  }
+});
 
 /** Dropdown and checkbox choices for the listing pages, fetched once per request. */
 export const getOptions = cache((): Promise<AdminOptions> => api<AdminOptions>('/admin/options'));

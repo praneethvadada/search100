@@ -3,12 +3,14 @@ import type { AuthTokens, CurrentUser as CurrentUserDto } from '@search100/contr
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { ZodPipe } from '../common/zod.pipe';
-import { AuthGuard, CurrentUser, type AuthUser } from './auth.guard';
+import { AllowKinds, AuthGuard, CurrentUser, type AuthUser } from './auth.guard';
 import { AuthService } from './auth.service';
 
 const loginBody = z.object({
   email: z.string().trim().email().max(160),
   password: z.string().min(1).max(200),
+  /** Which sign-in page this is: staff accounts sign in to the admin panel, owners to the owner panel. */
+  panel: z.enum(['admin', 'owner']).default('admin'),
 });
 const tokenBody = z.object({ refreshToken: z.string().min(20).max(200) });
 const passwordBody = z
@@ -31,7 +33,7 @@ export class AuthController {
     @Body(new ZodPipe(loginBody)) body: z.infer<typeof loginBody>,
     @Req() request: FastifyRequest,
   ): Promise<AuthTokens> {
-    return this.auth.login(body.email, body.password, {
+    return this.auth.login(body.email, body.password, body.panel, {
       ip: request.ip,
       userAgent: request.headers['user-agent'],
     });
@@ -53,6 +55,7 @@ export class AuthController {
   @Post('password')
   @HttpCode(204)
   @UseGuards(AuthGuard)
+  @AllowKinds('ADMIN', 'MERCHANT')
   async changePassword(
     @Body(new ZodPipe(passwordBody)) body: z.infer<typeof passwordBody>,
     @CurrentUser() user: AuthUser,
@@ -62,6 +65,7 @@ export class AuthController {
 
   @Get('me')
   @UseGuards(AuthGuard)
+  @AllowKinds('ADMIN', 'MERCHANT')
   @Header('Cache-Control', 'no-store')
   me(@CurrentUser() user: AuthUser): Promise<CurrentUserDto> {
     return this.auth.me(user.id);

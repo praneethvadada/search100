@@ -6,7 +6,8 @@ export const PERMISSIONS = {
   'institutions.publish': 'Publish and unpublish listings',
   'institutions.verify': 'Mark listings as verified',
   'taxonomy.manage': 'Manage locations, categories, boards and courses',
-  'claims.review': 'Review ownership claims',
+  'claims.review': 'Review ownership claims and listings sent in by owners',
+  'owners.manage': 'Manage institution owner accounts',
   'seo.manage': 'Manage SEO overrides and redirects',
   'media.manage': 'Upload and remove photos and videos',
   'users.manage': 'Manage staff accounts and roles',
@@ -27,8 +28,8 @@ export const ROLES: Record<string, { name: string; description: string; permissi
   },
   verifier: {
     name: 'Verifier',
-    description: 'Checks listings and ownership claims',
-    permissions: ['institutions.read', 'institutions.verify', 'claims.review'],
+    description: 'Checks listings, ownership claims and owner accounts',
+    permissions: ['institutions.read', 'institutions.verify', 'claims.review', 'owners.manage'],
   },
   seo_manager: {
     name: 'SEO manager',

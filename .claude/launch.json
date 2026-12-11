@@ -40,6 +40,26 @@
         "dev"
       ],
       "port": 3200
+    },
+    {
+      "name": "owner",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "apps/owner",
+        "start"
+      ],
+      "port": 3300
+    },
+    {
+      "name": "owner-dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--dir",
+        "apps/owner",
+        "dev"
+      ],
+      "port": 3300
     }
   ]
 }

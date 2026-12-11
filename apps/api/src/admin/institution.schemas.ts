@@ -5,7 +5,7 @@ const phone = z
   .string()
   .trim()
   .regex(/^\+?[0-9 ()-]{8,20}$/, 'Use digits, with an optional + and country code')
-  .transform((v) => v.replace(/[^\d+]/g, ''));
+  .transform(toInternationalPhone);
 const nullable = <T extends z.ZodTypeAny>(schema: T) => schema.nullable().optional();
 const feePeriod = z.enum(['YEAR', 'TERM', 'MONTH', 'COURSE']);
 
@@ -30,7 +30,7 @@ const course = z
 
 const SOCIAL = ['facebook', 'instagram', 'youtube', 'linkedin', 'x'] as const;
 
-const fields = {
+export const institutionFields = {
   name: z.string().trim().min(3).max(200),
   slug: z
     .string()
@@ -74,19 +74,25 @@ const fields = {
       .record(z.string().trim().min(1).max(40), z.string().trim().min(1).max(80))
       .refine((v) => Object.keys(v).length <= 10, 'At most 10 rows of opening hours'),
   ),
-  socialLinks: nullable(z.object(Object.fromEntries(SOCIAL.map((k) => [k, z.string().trim().url().max(300).optional()]))).strict()),
+  socialLinks: nullable(
+    z
+      .object(
+        Object.fromEntries(SOCIAL.map((k) => [k, z.string().trim().url().max(300).optional()])),
+      )
+      .strict(),
+  ),
 };
 
-const feeOrder = (v: { feeMin?: number | null; feeMax?: number | null }) =>
+export const feeOrder = (v: { feeMin?: number | null; feeMax?: number | null }) =>
   v.feeMin == null || v.feeMax == null || v.feeMin <= v.feeMax;
 
 export const createInstitutionBody = z
-  .object(fields)
+  .object(institutionFields)
   .strict()
   .refine(feeOrder, { message: 'feeMin must not exceed feeMax', path: ['feeMin'] });
 
 export const updateInstitutionBody = z
-  .object(fields)
+  .object(institutionFields)
   .partial()
   .strict()
   .refine((v) => Object.keys(v).length > 0, 'Nothing to update')
@@ -98,6 +104,8 @@ export const listInstitutionsQuery = z.object({
   verification: z.enum(['UNVERIFIED', 'PENDING', 'VERIFIED', 'REJECTED']).optional(),
   categoryId: z.coerce.number().int().positive().optional(),
   areaId: z.coerce.number().int().positive().optional(),
+  /** "owners": new listings owners sent in that have never been published. */
+  source: z.enum(['owners']).optional(),
   cursor: z.coerce.number().int().positive().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
@@ -107,3 +115,17 @@ export const verifyBody = z.object({ verified: z.boolean() }).strict();
 export type CreateInstitution = z.infer<typeof createInstitutionBody>;
 export type UpdateInstitution = z.infer<typeof updateInstitutionBody>;
 export type ListInstitutions = z.infer<typeof listInstitutionsQuery>;
+
+/**
+ * Stores Indian numbers as +91…, however they were typed, so call and WhatsApp links work:
+ * "98480 22338", "098480 22338", "91 98480 22338" and "040 2345 6789" all gain +91.
+ * Numbers that start with + are kept as they are; anything else is kept as digits.
+ */
+export function toInternationalPhone(value: string): string {
+  const cleaned = value.replace(/[^\d+]/g, '');
+  if (cleaned.startsWith('+')) return cleaned;
+  if (/^[6-9]\d{9}$/.test(cleaned)) return `+91${cleaned}`;
+  if (/^0\d{10}$/.test(cleaned)) return `+91${cleaned.slice(1)}`;
+  if (/^91\d{10}$/.test(cleaned)) return `+${cleaned}`;
+  return cleaned;
+}

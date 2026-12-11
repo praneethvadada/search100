@@ -4,6 +4,7 @@
 #   worker  outbox relay, page refreshes and photo/video processing (has ffmpeg)
 #   web     the public site
 #   admin   the admin panel
+#   owner   the owner site, where institutions manage their listings
 #   tools   migrations and the seed: `docker compose run --rm tools pnpm db:deploy`
 #
 # The web image prerenders pages from the API, so build it while the API is
@@ -29,19 +30,22 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 COPY apps/admin/package.json apps/admin/
+COPY apps/owner/package.json apps/owner/
 COPY packages/contracts/package.json packages/contracts/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store
 
-# ── Build the API and the admin panel (neither needs a running server) ──
+# ── Build the API and the two panels (none needs a running server) ──
 FROM deps AS build
 COPY packages packages
 COPY design design
 COPY apps/api apps/api
 COPY apps/admin apps/admin
+COPY apps/owner apps/owner
 RUN pnpm --filter @search100/api db:generate \
  && pnpm --filter @search100/api build \
- && NEXT_OUTPUT=standalone pnpm --filter @search100/admin build
+ && NEXT_OUTPUT=standalone pnpm --filter @search100/admin build \
+ && NEXT_OUTPUT=standalone pnpm --filter @search100/owner build
 # A copy of the API with production dependencies only, and its Prisma client.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter @search100/api deploy --prod --legacy --store-dir /pnpm/store /deploy/api \
@@ -86,6 +90,17 @@ EXPOSE 3200
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:3200/robots.txt').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 CMD ["node", "apps/admin/server.js"]
+
+FROM runtime AS owner
+COPY --from=build --chown=node:node /repo/apps/owner/.next/standalone /app
+COPY --from=build --chown=node:node /repo/apps/owner/.next/static /app/apps/owner/.next/static
+USER node
+ENV HOSTNAME=0.0.0.0 \
+    PORT=3300
+EXPOSE 3300
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:3300/robots.txt').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+CMD ["node", "apps/owner/server.js"]
 
 # ── The public site: built against the running API ──
 FROM deps AS web-build

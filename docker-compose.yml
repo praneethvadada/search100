@@ -46,9 +46,9 @@ services:
       - -s3
       - -s3.port=8333
       - -s3.config=/etc/seaweedfs/s3.json
-      # The admin panel uploads straight from the browser to the uploads bucket, and the
-      # public site's map reads its street tiles from the media bucket.
-      - -s3.allowedOrigins=http://localhost:3200,http://127.0.0.1:3200,http://localhost:3100,http://127.0.0.1:3100
+      # The admin panel and the owner site upload straight from the browser to the uploads
+      # bucket, and the public site's map reads its street tiles from the media bucket.
+      - -s3.allowedOrigins=http://localhost:3200,http://127.0.0.1:3200,http://localhost:3300,http://127.0.0.1:3300,http://localhost:3100,http://127.0.0.1:3100
       - -master.volumeSizeLimitMB=1024
       - -volume.max=0
     ports:

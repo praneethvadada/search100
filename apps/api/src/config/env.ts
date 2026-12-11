@@ -36,6 +36,8 @@ const schema = z.object({
   MEDIA_CDN_URL: z.string().url().transform((v) => v.replace(/\/$/, '')),
   /** Origin of the admin panel, allowed to upload to the uploads bucket from the browser. */
   ADMIN_ORIGIN: z.string().url().default('http://localhost:3200'),
+  /** The owner site: browsers upload photos from it straight to the uploads bucket too. */
+  OWNER_ORIGIN: z.string().url().default('http://localhost:3300'),
   /** Files of removed photos stay this long, so pages cached before the change still show them. */
   MEDIA_PURGE_DELAY_SECONDS: z.coerce.number().int().min(0).default(600),
   MEDIA_CONCURRENCY: z.coerce.number().int().min(1).max(8).default(2),

@@ -6,8 +6,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @search100/api --filter @search100/web --filter @search100/admin dev",
-    "build": "pnpm --filter @search100/api build && pnpm --filter @search100/web build && pnpm --filter @search100/admin build",
+    "dev": "pnpm --parallel --filter @search100/api --filter @search100/web --filter @search100/admin --filter @search100/owner dev",
+    "build": "pnpm --filter @search100/api build && pnpm --filter @search100/web build && pnpm --filter @search100/admin build && pnpm --filter @search100/owner build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "services:up": "docker compose up -d --wait",

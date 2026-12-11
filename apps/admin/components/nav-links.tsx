@@ -2,15 +2,17 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { HomeIcon, ListIcon, UserIcon, UsersIcon } from './icons';
+import { BuildingIcon, HomeIcon, InboxIcon, ListIcon, UserIcon, UsersIcon } from './icons';
 
 export interface NavItem {
   href: string;
   label: string;
-  icon: 'home' | 'list' | 'users' | 'user';
+  icon: 'home' | 'list' | 'users' | 'user' | 'inbox' | 'building';
+  /** Things waiting, shown as a small number. */
+  count?: number;
 }
 
-const ICONS = { home: HomeIcon, list: ListIcon, users: UsersIcon, user: UserIcon };
+const ICONS = { home: HomeIcon, list: ListIcon, users: UsersIcon, user: UserIcon, inbox: InboxIcon, building: BuildingIcon };
 
 export function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
@@ -31,6 +33,12 @@ export function NavLinks({ items }: { items: NavItem[] }) {
               >
                 <Icon width={17} height={17} />
                 {item.label}
+                {item.count ? (
+                  <span className="ml-auto rounded-full bg-accent px-1.5 text-caption font-semibold text-on-accent tabular-nums">
+                    {item.count > 99 ? '99+' : item.count}
+                    <span className="sr-only"> waiting</span>
+                  </span>
+                ) : null}
               </Link>
             </li>
           );

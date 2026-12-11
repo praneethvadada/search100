@@ -12,25 +12,34 @@ import { JwtService } from '@nestjs/jwt';
 import type { FastifyRequest } from 'fastify';
 import { ALL_PERMISSIONS, type PermissionKey } from './permissions';
 
+export type UserKind = 'ADMIN' | 'MERCHANT';
+
 export interface AccessTokenPayload {
   sub: string;
-  kind: 'ADMIN' | 'MERCHANT';
+  kind: UserKind;
   perms: string[];
 }
 
 export interface AuthUser {
   id: number;
-  kind: 'ADMIN' | 'MERCHANT';
+  kind: UserKind;
   permissions: string[];
 }
 
 type AuthedRequest = FastifyRequest & { user?: AuthUser };
 
 const PERMISSIONS_KEY = 'requiredPermissions';
+const KINDS_KEY = 'allowedKinds';
 
 /** The signed-in user needs every listed permission. */
 export const RequirePermissions = (...permissions: PermissionKey[]) =>
   SetMetadata(PERMISSIONS_KEY, permissions);
+
+/**
+ * Which kinds of account may use a route. Routes without it are for staff (ADMIN) only,
+ * so an institution owner's sign-in never reaches the admin API by accident.
+ */
+export const AllowKinds = (...kinds: UserKind[]) => SetMetadata(KINDS_KEY, kinds);
 
 export const CurrentUser = createParamDecorator(
   (_: unknown, context: ExecutionContext): AuthUser | undefined =>
@@ -60,6 +69,11 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException();
     }
     request.user = { id: Number(payload.sub), kind: payload.kind, permissions: payload.perms };
+
+    const kinds =
+      this.reflector.getAllAndOverride<UserKind[] | undefined>(KINDS_KEY, [context.getHandler(), context.getClass()]) ??
+      (['ADMIN'] as UserKind[]);
+    if (!kinds.includes(payload.kind)) throw new ForbiddenException('This account cannot do this.');
 
     const required =
       this.reflector.getAllAndOverride<PermissionKey[] | undefined>(PERMISSIONS_KEY, [

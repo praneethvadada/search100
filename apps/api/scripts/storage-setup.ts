@@ -52,7 +52,7 @@ async function main(): Promise<void> {
         CORSConfiguration: {
           CORSRules: [
             {
-              AllowedOrigins: [config.ADMIN_ORIGIN],
+              AllowedOrigins: [config.ADMIN_ORIGIN, config.OWNER_ORIGIN],
               AllowedMethods: ['PUT'],
               AllowedHeaders: ['content-type'],
               ExposeHeaders: ['ETag'],
@@ -62,7 +62,7 @@ async function main(): Promise<void> {
         },
       }),
     );
-    console.log(`Uploads from ${config.ADMIN_ORIGIN}: allowed (CORS)`);
+    console.log(`Uploads from ${config.ADMIN_ORIGIN} and ${config.OWNER_ORIGIN}: allowed (CORS)`);
   } catch (error) {
     // SeaweedFS sets CORS with its -s3.allowedOrigins flag instead. On AWS the
     // app's own keys are not allowed to change bucket settings.

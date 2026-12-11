@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { formatBytes, formatDuration, timeAgo } from '../lib/format';
+import { contentTypeOf } from '../lib/upload';
+
+describe('format', () => {
+  it('formats sizes and durations', () => {
+    expect(formatBytes(512)).toBe('512 B');
+    expect(formatBytes(1536)).toBe('1.5 KB');
+    expect(formatBytes(31_457_280)).toBe('30 MB');
+    expect(formatDuration(95)).toBe('1:35');
+  });
+
+  it('says how long ago', () => {
+    const now = Date.parse('2026-12-11T10:00:00Z');
+    expect(timeAgo('2026-12-11T09:59:30Z', now)).toBe('just now');
+    expect(timeAgo('2026-12-11T09:55:00Z', now)).toBe('5 min ago');
+    expect(timeAgo('2026-12-10T10:00:00Z', now)).toBe('1 day ago');
+  });
+});
+
+describe('contentTypeOf', () => {
+  it('trusts the browser, then the extension', () => {
+    expect(contentTypeOf({ name: 'a.jpg', type: 'image/jpeg' })).toBe('image/jpeg');
+    expect(contentTypeOf({ name: 'Campus Tour.MP4', type: '' })).toBe('video/mp4');
+    expect(contentTypeOf({ name: 'IMG_0001.HEIC', type: '' })).toBe('image/heic');
+    expect(contentTypeOf({ name: 'notes', type: '' })).toBe('application/octet-stream');
+  });
+});

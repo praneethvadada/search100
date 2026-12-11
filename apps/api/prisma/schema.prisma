@@ -295,6 +295,10 @@ model Institution {
   lastCheckedAt      DateTime?
   /// Development sample data. Never published in production.
   isSample           Boolean            @default(false)
+  /// Set when an institution owner sent this listing in for review from the owner panel.
+  submittedAt        DateTime?
+  /// Last time an owner changed the listing from the owner panel.
+  ownerUpdatedAt     DateTime?
 
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -323,6 +327,7 @@ model Institution {
   @@index([latitude, longitude])
   @@index([primaryCategoryId])
   @@index([updatedAt])
+  @@index([submittedAt])
   @@fulltext([name, shortDescription])
   @@map("institutions")
 }
@@ -480,11 +485,15 @@ model OwnershipClaim {
   institutionId Int
   merchantId    Int
   status        ClaimStatus @default(PENDING)
+  /// What the claimant says they are: the owner, or someone managing it for them.
+  role          OwnerRole   @default(OWNER)
   /// S3 keys of the uploaded proof documents.
   documents     Json?
   note          String?     @db.Text
   reviewedById  Int?
   reviewedAt    DateTime?
+  /// The reviewer's reason, shown to the claimant (required when rejecting).
+  reviewNote    String?     @db.VarChar(500)
   createdAt     DateTime    @default(now())
   institution   Institution @relation(fields: [institutionId], references: [id])
   merchant      Merchant    @relation(fields: [merchantId], references: [id])

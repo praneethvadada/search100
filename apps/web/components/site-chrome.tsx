@@ -53,7 +53,7 @@ const NAV = [
 export function SiteFooter() {
   return (
     <footer className="mt-20 border-t border-line bg-bg-subtle">
-      <Container className="grid gap-8 py-10 md:grid-cols-[1.2fr_1fr]">
+      <Container className={`grid gap-8 py-10 ${site.ownerUrl ? 'md:grid-cols-[1.2fr_1fr_1fr]' : 'md:grid-cols-[1.2fr_1fr]'}`}>
         <div>
           <IntentLink href="/" className="flex items-center gap-2 text-heading-3 text-ink">
             <LogoMark className="h-7 w-7" />
@@ -64,6 +64,18 @@ export function SiteFooter() {
             checks every listing. Contact any institution directly: we never stand in between.
           </p>
         </div>
+        {site.ownerUrl && (
+          <div className="rounded-xl bg-bg p-5 shadow-sm">
+            <p className="text-label text-ink">For institutions</p>
+            <p className="mt-2 text-body-sm text-ink-muted">
+              Run a school, college or coaching centre? List it free, or keep your listing&rsquo;s photos, fees and
+              admissions up to date.
+            </p>
+            <a href={`${site.ownerUrl}/register`} className="mt-3 inline-block text-body-sm font-semibold text-brand hover:underline">
+              List your institution
+            </a>
+          </div>
+        )}
         <div className="rounded-xl bg-bg p-5 shadow-sm">
           <p className="flex items-center gap-2 text-label text-ink">
             <ShieldIcon width={16} height={16} className="text-brand" />

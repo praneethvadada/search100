@@ -3,13 +3,16 @@ import { SignOutIcon } from '@/components/icons';
 import { Wordmark } from '@/components/logo';
 import { NavLinks, type NavItem } from '@/components/nav-links';
 import { signOut } from '@/lib/actions';
-import { can, getMe } from '@/lib/api';
+import { can, getMe, getRequestCount } from '@/lib/api';
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const me = await getMe();
+  const waiting = can(me, 'claims.review') ? await getRequestCount() : 0;
   const items: NavItem[] = [
     { href: '/', label: 'Overview', icon: 'home' },
     { href: '/listings', label: 'Listings', icon: 'list' },
+    ...(can(me, 'claims.review') ? [{ href: '/requests', label: 'Requests', icon: 'inbox', count: waiting } as const] : []),
+    ...(can(me, 'owners.manage') ? [{ href: '/owners', label: 'Owners', icon: 'building' } as const] : []),
     ...(can(me, 'users.manage') ? [{ href: '/team', label: 'Team', icon: 'users' } as const] : []),
     { href: '/account', label: 'Account', icon: 'user' },
   ];

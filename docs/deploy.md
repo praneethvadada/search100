@@ -6,12 +6,13 @@ photos and videos.
 ```
 Visitors ──► Cloudflare (DNS, TLS, page cache) ──► VPS: NGINX ─┬─► web     (public site, Next.js)
                                                                ├─► admin   (admin panel, Next.js)
+                                                               ├─► owner   (owner site, Next.js)
                                                                └─► api     (/api/v1/suggest/ only)
                                                                     api ◄── worker (page refreshes, photo sizes)
                                                                     MySQL · Redis (queue) · Redis (cache)
 
 Visitors ──► media.example.com (CloudFront) ──► S3 media bucket (web sizes, private)
-Admin browser ──► S3 uploads bucket (originals, private; signed uploads only)
+Admin and owner browsers ──► S3 uploads bucket (originals, private; signed uploads only)
 ```
 
 Everything on the VPS runs from [deploy/compose.yml](../deploy/compose.yml), built
@@ -28,12 +29,12 @@ ownership _Bucket owner enforced_, default encryption SSE-S3.
 
 - `chalk-uploads` keeps the originals people upload. Browsers send files to it
   directly with signed URLs, so it needs this CORS configuration (_Permissions →
-  CORS_), with your admin address:
+  CORS_), with your admin and owner-site addresses:
 
   ```json
   [
     {
-      "AllowedOrigins": ["https://admin.example.com"],
+      "AllowedOrigins": ["https://admin.example.com", "https://business.example.com"],
       "AllowedMethods": ["PUT"],
       "AllowedHeaders": ["content-type"],
       "ExposeHeaders": ["ETag"],
@@ -124,8 +125,8 @@ done, the button shows the pins in their real positions on a plain grid.
 
 ## 2. Cloudflare
 
-1. Add the domain. Create **proxied** (orange cloud) `A` records for `@`, `www`
-   and `admin`, pointing at the VPS.
+1. Add the domain. Create **proxied** (orange cloud) `A` records for `@`, `www`,
+   `admin` and `business` (the owner site, `OWNER_DOMAIN`), pointing at the VPS.
 2. _SSL/TLS_: mode **Full (strict)**, _Always use HTTPS_ on, minimum TLS 1.2.
 3. _SSL/TLS → Origin Server → Create certificate_: RSA, hostnames `example.com`
    and `*.example.com`. Save the certificate as `deploy/certs/origin.pem` and the
@@ -135,7 +136,7 @@ done, the button shows the pins in their real positions on a plain grid.
    admin panel: _Rocket Loader_, _Email Address Obfuscation_, _Browser Insights_,
    _Web Analytics_, _Zaraz_. The site collects nothing about visitors; keep it so.
 5. _Caching → Cache Rules_:
-   - `admin.example.com`: **Bypass cache**.
+   - `admin.example.com` and `business.example.com`: **Bypass cache**.
    - `example.com`, path not starting with `/api/`: **Eligible for cache**, edge TTL
      _Use cache-control header if present_. Pages say how long they may be kept
      (`s-maxage`), and the worker purges a page from Cloudflare as soon as a listing
@@ -147,7 +148,8 @@ done, the button shows the pins in their real positions on a plain grid.
    edge TTL in the rule above to 10 minutes instead.
 7. Optional, recommended: put **Cloudflare Access** (Zero Trust, free for small
    teams) in front of `admin.example.com`, so only your team's email addresses can
-   reach the sign-in page at all.
+   reach the sign-in page at all. Do **not** put Access in front of
+   `business.example.com`: institution owners sign up there themselves.
 
 ## 3. The VPS
 
@@ -178,7 +180,7 @@ deploy/deploy.sh
 
 `deploy.sh` builds the images and starts everything in order: MySQL and Redis,
 migrations, the API and worker, then the public site (its build prerenders pages
-from the running API), the admin panel and NGINX.
+from the running API), the admin panel, the owner site and NGINX.
 
 **First deployment only:** load the reference data (city, areas, categories,
 boards, roles) and create the first administrator from `SEED_ADMIN_EMAIL` and
@@ -190,6 +192,14 @@ docker compose -f deploy/compose.yml run --rm tools pnpm db:seed
 
 Then sign in at `https://admin.example.com`, change the password under _Account_,
 and delete `SEED_ADMIN_PASSWORD` from `deploy/.env`.
+
+**The owner site** (`https://business.example.com`) is where institutions sign up,
+ask to manage their listing, send in new listings and keep photos, fees, hours and
+contacts current. Staff check each request under _Requests_ in the admin panel by
+calling the phone number already on the listing. There is no email service yet:
+when an owner forgets their password, a verifier resets it under _Owners_ and reads
+the temporary password to them by phone. Set `SUPPORT_EMAIL` in `deploy/.env` to
+show an address owners can write to.
 
 To check the S3 and CloudFront setup from the server (writes and removes a small
 test file in each bucket):

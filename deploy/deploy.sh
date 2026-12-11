@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds and starts everything on the server, in the order it has to happen:
 # database first, then migrations, then the API, then the public site (whose
-# build reads from the running API), then the admin panel and NGINX.
+# build reads from the running API), then the admin panel, the owner site and NGINX.
 #
 #   deploy/deploy.sh            build and deploy what is checked out
 #
@@ -20,8 +20,8 @@ step() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 }
 compose config --quiet
 
-step "1/6 Building the API, worker, admin and tools images"
-compose --profile tools build api worker admin tools
+step "1/6 Building the API, worker, admin, owner and tools images"
+compose --profile tools build api worker admin owner tools
 
 step "2/6 Starting MySQL and Redis"
 compose up --detach --wait mysql redis-queue redis-cache
@@ -36,8 +36,8 @@ compose up --detach worker
 step "5/6 Building the public site against the running API"
 compose build web
 
-step "6/6 Starting the public site, the admin panel and NGINX"
-compose up --detach --wait web admin nginx
+step "6/6 Starting the public site, the admin panel, the owner site and NGINX"
+compose up --detach --wait web admin owner nginx
 
 compose ps
 echo

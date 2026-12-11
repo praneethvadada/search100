@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeActivity, formatBytes, formatDuration, timeAgo } from '../lib/format';
+import { describeActivity, formatBytes, formatDuration, formatPhone, timeAgo } from '../lib/format';
 import { contentTypeOf } from '../lib/upload';
 
 describe('format', () => {
@@ -30,5 +30,13 @@ describe('contentTypeOf', () => {
     expect(contentTypeOf({ name: 'Campus Tour.MP4', type: '' })).toBe('video/mp4');
     expect(contentTypeOf({ name: 'IMG_0001.HEIC', type: '' })).toBe('image/heic');
     expect(contentTypeOf({ name: 'notes', type: '' })).toBe('application/octet-stream');
+  });
+});
+
+describe('formatPhone', () => {
+  it('groups Indian numbers the way people say them', () => {
+    expect(formatPhone('+914000000101')).toBe('+91 40 0000 0101');
+    expect(formatPhone('+919876543210')).toBe('+91 98765 43210');
+    expect(formatPhone('+442071234567')).toBe('+442071234567');
   });
 });

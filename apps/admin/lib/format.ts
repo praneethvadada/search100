@@ -84,6 +84,20 @@ export function describeActivity(entry: Pick<AdminActivity, 'action' | 'changes'
   switch (entry.action) {
     case 'institution.create':
       return 'created the listing';
+    case 'institution.submit':
+      return 'sent in the listing from the owner panel';
+    case 'institution.owner_update': {
+      const fields = Object.keys((changes.changes ?? {}) as object);
+      return fields.length ? `edited ${describeFields(fields)} (owner)` : 'edited the listing (owner)';
+    }
+    case 'owner.claim':
+      return 'asked to manage the listing';
+    case 'owner.claim_approved':
+      return 'approved an owner for the listing';
+    case 'owner.claim_rejected':
+      return 'turned down an ownership request';
+    case 'owner.access_removed':
+      return "removed an owner's access";
     case 'institution.update': {
       const fields = Object.keys((changes.changes ?? {}) as object);
       return fields.length ? `edited ${describeFields(fields)}` : 'edited the listing';
@@ -146,4 +160,15 @@ function describeFields(fields: string[]): string {
   if (words.length > 3) return `${words.slice(0, 3).join(', ')} and ${words.length - 3} more`;
   if (words.length === 1) return words[0]!;
   return `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
+}
+
+/** "+914012345678" → "+91 40 1234 5678"; "+919876543210" → "+91 98765 43210". Other numbers as stored. */
+export function formatPhone(e164: string): string {
+  const digits = e164.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    const local = digits.slice(2);
+    if (local.startsWith('40')) return `+91 40 ${local.slice(2, 6)} ${local.slice(6)}`;
+    return `+91 ${local.slice(0, 5)} ${local.slice(5)}`;
+  }
+  return e164;
 }

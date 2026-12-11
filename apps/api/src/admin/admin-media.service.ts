@@ -175,6 +175,11 @@ export class AdminMediaService {
     this.outbox.kick();
   }
 
+  /** The listing a photo or video belongs to (for ownership checks in the owner panel). */
+  async institutionIdOf(mediaId: number): Promise<number> {
+    return (await this.find(mediaId)).institutionId;
+  }
+
   // ───────────────────────── helpers ─────────────────────────
 
   private async find(mediaId: number): Promise<InstitutionMedia> {
@@ -196,7 +201,8 @@ export class AdminMediaService {
     });
   }
 
-  private toAdmin(media: InstitutionMedia): AdminMedia {
+  /** A stored item as the panels see it. */
+  toAdmin(media: InstitutionMedia): AdminMedia {
     const variants = parseVariants(media.variants);
     const ready = media.status === 'READY' && variants;
     const widths = ready ? [...variants.widths].sort((a, b) => a - b) : [];

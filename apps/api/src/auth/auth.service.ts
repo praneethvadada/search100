@@ -16,7 +16,7 @@ const ATTEMPT_WINDOW_SECONDS = 15 * 60;
 const REUSE_GRACE_MS = 15_000;
 
 /**
- * Staff sign-in for the admin and merchant panels. Public visitors never sign in.
+ * Sign-in for staff (admin panel) and institution owners (owner panel). Public visitors never sign in.
  * Access tokens last 15 minutes; refresh tokens rotate on every use, and
  * reusing an old one ends every session in its family.
  */
@@ -34,6 +34,7 @@ export class AuthService {
   async login(
     emailInput: string,
     password: string,
+    panel: 'admin' | 'owner',
     client: { ip?: string; userAgent?: string },
   ): Promise<AuthTokens> {
     const email = emailInput.trim().toLowerCase();
@@ -45,8 +46,11 @@ export class AuthService {
     }
 
     const user = await this.prisma.user.findUnique({ where: { email } });
+    // Staff sign in to the admin panel and owners to the owner panel; the other one
+    // answers exactly as for a wrong password.
+    const rightPanel = user?.kind === (panel === 'owner' ? 'MERCHANT' : 'ADMIN');
     const valid =
-      user && user.isActive
+      user && user.isActive && rightPanel
         ? await verifyPassword(password, user.passwordHash)
         : (await verifyPassword(password, await this.decoyHash)) && false;
 
@@ -64,6 +68,11 @@ export class AuthService {
     await this.redis.client.del(limitKey);
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     return this.issue(user.id, ulid());
+  }
+
+  /** Signs in a newly created account straight away (owner sign-up). */
+  startSession(userId: number): Promise<AuthTokens> {
+    return this.issue(userId, ulid());
   }
 
   async refresh(refreshToken: string): Promise<AuthTokens> {

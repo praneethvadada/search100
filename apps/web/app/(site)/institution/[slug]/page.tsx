@@ -378,6 +378,19 @@ function Profile({ page }: { page: InstitutionPage }) {
             )}
 
             <Verification profile={profile} />
+
+            {site.ownerUrl && (
+              <p className="px-1 text-body-sm text-ink-muted">
+                Run {card.name}?{' '}
+                <a
+                  href={`${site.ownerUrl}/claim?q=${encodeURIComponent(card.name)}`}
+                  rel="nofollow"
+                  className="font-semibold text-(--cat) hover:underline"
+                >
+                  Update this listing
+                </a>
+              </p>
+            )}
           </aside>
         </div>
 

@@ -284,6 +284,8 @@ export interface AdminInstitutionRow {
   verificationStatus: VerificationStatus;
   isSample: boolean;
   updatedAt: string;
+  /** Set when an owner sent the listing in from the owner panel. */
+  submittedAt: string | null;
 }
 
 export type MediaKind = 'LOGO' | 'COVER' | 'GALLERY' | 'VIDEO';
@@ -409,6 +411,12 @@ export interface AdminInstitutionDetail {
   publicPath: string | null;
   media: AdminMedia[];
   activity: AdminActivity[];
+  /** Owner-panel accounts that manage this listing. */
+  owners: { userId: number; name: string; email: string; phone: string | null; role: OwnerRole }[];
+  /** Set when an owner sent the listing in for review. */
+  submittedAt: string | null;
+  /** Last change an owner made from the owner panel. */
+  ownerUpdatedAt: string | null;
 }
 
 export interface AdminOverview {
@@ -424,6 +432,8 @@ export interface AdminOverview {
     withoutPhotos: number;
   };
   recent: AdminActivity[];
+  /** Waiting for staff: ownership claims, and new listings owners sent in. */
+  requests: { claims: number; submissions: number };
   /** Background work: page refreshes and photo processing waiting or failing. */
   queue: { pending: number; failing: number; oldestPendingSeconds: number | null };
 }
@@ -472,4 +482,117 @@ export interface CurrentUser {
   name: string;
   kind: 'ADMIN' | 'MERCHANT';
   permissions: string[];
+}
+
+// ── Owner panel ──
+
+export type OwnerRole = 'OWNER' | 'MANAGER';
+export type ClaimStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
+
+export interface OwnerAccount {
+  name: string;
+  email: string;
+  phone: string | null;
+  businessName: string;
+}
+
+/** A listing in the owner's dashboard. */
+export interface OwnerListingRow {
+  id: number;
+  name: string;
+  category: string;
+  area: string;
+  role: OwnerRole;
+  publicationStatus: PublicationStatus;
+  verificationStatus: VerificationStatus;
+  submittedAt: string | null;
+  publicPath: string | null;
+  thumbnailUrl: string | null;
+  updatedAt: string;
+}
+
+export interface OwnerClaim {
+  id: number;
+  status: ClaimStatus;
+  role: OwnerRole;
+  note: string | null;
+  /** Staff's reason when they turned it down. */
+  reviewNote: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+  listing: { id: number; name: string; area: string; category: string; publicPath: string | null };
+}
+
+export interface OwnerOverview {
+  account: OwnerAccount;
+  listings: OwnerListingRow[];
+  claims: OwnerClaim[];
+}
+
+/** A published listing an owner can ask to manage. */
+export interface ClaimableListing {
+  id: number;
+  name: string;
+  area: string;
+  category: string;
+  publicPath: string;
+  /** Someone already manages it (another manager can still ask). */
+  managed: boolean;
+  /** This owner's own relation to it. */
+  yours: 'MANAGING' | 'PENDING' | null;
+}
+
+/** One listing as the owner panel loads and saves it. */
+export interface OwnerListingDetail
+  extends Omit<AdminInstitutionDetail, 'activity' | 'dataSource' | 'isSample' | 'lastCheckedAt' | 'owners' | 'ownerUpdatedAt'> {
+  role: OwnerRole;
+  /**
+   * Name, category and address can be changed only before the listing first goes live.
+   * After that they decide the page's address on the site, so staff change them.
+   */
+  canEditBasics: boolean;
+}
+
+// ── Admin: owner requests and accounts ──
+
+export interface AdminClaim {
+  id: number;
+  status: ClaimStatus;
+  role: OwnerRole;
+  note: string | null;
+  reviewNote: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+  reviewer: string | null;
+  listing: {
+    id: number;
+    name: string;
+    area: string;
+    category: string;
+    /** The listing's public number: call it to check the claim. */
+    phone: string | null;
+    publicPath: string | null;
+    /** How many accounts already manage it. */
+    owners: number;
+  };
+  claimant: { userId: number; name: string; email: string; phone: string | null; businessName: string };
+}
+
+export interface AdminOwner {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  businessName: string;
+  isActive: boolean;
+  createdAt: string;
+  lastLoginAt: string | null;
+  listings: { id: number; name: string; role: OwnerRole }[];
+  pendingClaims: number;
+}
+
+export interface AdminRequests {
+  claims: AdminClaim[];
+  /** New listings owners sent in, waiting for a first check and publication. */
+  submissions: AdminInstitutionRow[];
 }

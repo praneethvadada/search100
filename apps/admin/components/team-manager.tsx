@@ -200,7 +200,7 @@ function AddPerson({ roles, onCreated }: { roles: AdminTeam['roles']; onCreated:
   );
 }
 
-function TemporaryPassword({ created, onClose }: { created: CreatedAdminUser & { reset: boolean }; onClose: () => void }) {
+export function TemporaryPassword({ created, onClose }: { created: CreatedAdminUser & { reset: boolean }; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
     <div role="status" className="rounded-lg border border-brand bg-brand-soft p-4">

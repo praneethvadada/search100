@@ -122,6 +122,43 @@ importers:
         specifier: 3.2.7
         version: 3.2.7(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.30.2)(terser@5.51.4)(tsx@4.23.15)
 
+  apps/owner:
+    dependencies:
+      '@search100/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      next:
+        specifier: 16.4.6
+        version: 16.4.6(@types/node@24.19.5)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
+      react:
+        specifier: 19.2.9
+        version: 19.2.9
+      react-dom:
+        specifier: 19.2.9
+        version: 19.2.9(react@19.2.9)
+    devDependencies:
+      '@tailwindcss/postcss':
+        specifier: 4.1.18
+        version: 4.1.18
+      '@types/node':
+        specifier: 24.19.5
+        version: 24.19.5
+      '@types/react':
+        specifier: 19.2.18
+        version: 19.2.18
+      '@types/react-dom':
+        specifier: 19.2.7
+        version: 19.2.7(@types/react@19.2.18)
+      tailwindcss:
+        specifier: 4.1.18
+        version: 4.1.18
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 3.2.7
+        version: 3.2.7(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.30.2)(terser@5.51.4)(tsx@4.23.15)
+
   apps/web:
     dependencies:
       '@protomaps/basemaps':

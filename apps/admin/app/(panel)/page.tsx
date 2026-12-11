@@ -11,7 +11,8 @@ export const metadata: Metadata = { title: 'Overview' };
 
 export default async function OverviewPage() {
   const [me, overview] = await Promise.all([getMe(), api<AdminOverview>('/admin/overview')]);
-  const { counts, queue } = overview;
+  const { counts, queue, requests } = overview;
+  const waiting = requests.claims + requests.submissions;
 
   return (
     <>
@@ -27,6 +28,25 @@ export default async function OverviewPage() {
           )
         }
       />
+
+      {waiting > 0 && can(me, 'claims.review') && (
+        <Link
+          href="/requests"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent bg-accent-soft px-4 py-3 hover:border-accent-ink"
+        >
+          <span className="text-body-sm text-ink">
+            <span className="font-semibold">Owners are waiting for you.</span>{' '}
+            {[
+              requests.claims && formatCount(requests.claims, 'request') + ' to manage a listing',
+              requests.submissions && formatCount(requests.submissions, 'new listing') + ' sent in',
+            ]
+              .filter(Boolean)
+              .join(', ')}
+            .
+          </span>
+          <span className="text-label font-semibold text-accent-ink">Review requests →</span>
+        </Link>
+      )}
 
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Stat label="Published" value={counts.published} href="/listings?status=PUBLISHED" />

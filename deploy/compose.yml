@@ -23,6 +23,7 @@ x-api-environment: &api-environment
   S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
   MEDIA_CDN_URL: ${MEDIA_CDN_URL:?Set MEDIA_CDN_URL in deploy/.env}
   ADMIN_ORIGIN: https://${ADMIN_DOMAIN:?Set ADMIN_DOMAIN in deploy/.env}
+  OWNER_ORIGIN: https://${OWNER_DOMAIN:?Set OWNER_DOMAIN in deploy/.env}
   CDN_PURGE_PROVIDER: ${CDN_PURGE_PROVIDER:-none}
   CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
   CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
@@ -117,6 +118,7 @@ services:
         SITE_URL: https://${SITE_DOMAIN}
         NEXT_PUBLIC_MEDIA_CDN_URL: ${MEDIA_CDN_URL}
         NEXT_PUBLIC_MAP_TILES_URL: ${MAP_TILES_URL:-}
+        NEXT_PUBLIC_OWNER_URL: https://${OWNER_DOMAIN}
         NEXT_PUBLIC_SITE_NAME: ${SITE_NAME:-Chalk}
         NEXT_PUBLIC_DEFAULT_CITY: ${DEFAULT_CITY:-hyderabad}
         API_URL: http://127.0.0.1:4100
@@ -142,14 +144,29 @@ services:
     depends_on:
       api: { condition: service_healthy }
 
+  owner:
+    <<: *service
+    build: { context: .., target: owner }
+    image: search100/owner:latest
+    environment:
+      API_URL: http://api:4100
+      OWNER_ORIGIN: https://${OWNER_DOMAIN}
+      PUBLIC_SITE_URL: https://${SITE_DOMAIN}
+      MEDIA_CDN_URL: ${MEDIA_CDN_URL}
+      S3_UPLOAD_ORIGIN: https://${S3_UPLOADS_BUCKET}.s3.${S3_REGION:-ap-south-2}.amazonaws.com
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+    depends_on:
+      api: { condition: service_healthy }
+
   nginx:
     <<: *service
     image: nginx:stable-alpine
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN}
       ADMIN_DOMAIN: ${ADMIN_DOMAIN}
+      OWNER_DOMAIN: ${OWNER_DOMAIN}
       # Only these are filled into templates/*.template; NGINX's own $variables are left alone.
-      NGINX_ENVSUBST_FILTER: ^(SITE_DOMAIN|ADMIN_DOMAIN)$$
+      NGINX_ENVSUBST_FILTER: ^(SITE_DOMAIN|ADMIN_DOMAIN|OWNER_DOMAIN)$$
     ports:
       - "80:80"
       - "443:443"
@@ -161,6 +178,7 @@ services:
     depends_on:
       web: { condition: service_healthy }
       admin: { condition: service_healthy }
+      owner: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/nginx-health"]
       interval: 15s

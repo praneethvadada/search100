@@ -5,6 +5,7 @@ import { CatalogModule } from './catalog/catalog.module';
 import { env } from './config/env';
 import { CoreModule } from './core/core.module';
 import { HealthController } from './health.controller';
+import { OwnerModule } from './owner/owner.module';
 import { SearchModule } from './search/search.module';
 import { WorkerModule } from './worker/worker.module';
 
@@ -15,6 +16,7 @@ import { WorkerModule } from './worker/worker.module';
     SearchModule,
     AuthModule,
     AdminModule,
+    OwnerModule,
     // In development the worker runs inside the API. In production run
     // `node dist/worker.js` separately and set RUN_WORKER=false here.
     ...(env().RUN_WORKER ? [WorkerModule] : []),
