@@ -1,0 +1,28 @@
+{
+  "name": "search100",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @search100/api --filter @search100/web --filter @search100/admin dev",
+    "build": "pnpm --filter @search100/api build && pnpm --filter @search100/web build && pnpm --filter @search100/admin build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "services:up": "docker compose up -d --wait",
+    "services:down": "docker compose down",
+    "db:migrate": "pnpm --filter @search100/api db:migrate",
+    "db:deploy": "pnpm --filter @search100/api db:deploy",
+    "db:seed": "pnpm --filter @search100/api db:seed",
+    "db:reset": "pnpm --filter @search100/api db:reset",
+    "storage:setup": "pnpm --filter @search100/api storage:setup",
+    "maps:extract": "pnpm --filter @search100/api maps:extract",
+    "maps:upload": "pnpm --filter @search100/api maps:upload",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "3.10.2",
+    "typescript": "5.9.3"
+  }
+}

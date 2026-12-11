@@ -1,0 +1,691 @@
+// MySQL is the source of truth. Read paths use listing_snapshots and Redis;
+// search moves to OpenSearch later behind the same SearchService.
+// Tables are snake_case; columns keep Prisma's camelCase names.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── Locations ───────────────────────────
+
+model Country {
+  id      Int     @id @default(autoincrement())
+  name    String  @db.VarChar(100)
+  slug    String  @unique @db.VarChar(100)
+  isoCode String  @unique @db.Char(2)
+  states  State[]
+
+  @@map("countries")
+}
+
+model State {
+  id        Int     @id @default(autoincrement())
+  countryId Int
+  name      String  @db.VarChar(100)
+  slug      String  @db.VarChar(100)
+  country   Country @relation(fields: [countryId], references: [id])
+  cities    City[]
+
+  @@unique([countryId, slug])
+  @@map("states")
+}
+
+model City {
+  id           Int           @id @default(autoincrement())
+  stateId      Int
+  name         String        @db.VarChar(100)
+  /// First URL segment (/hyderabad), so unique across all cities.
+  slug         String        @unique @db.VarChar(100)
+  latitude     Decimal       @db.Decimal(9, 6)
+  longitude    Decimal       @db.Decimal(9, 6)
+  isActive     Boolean       @default(true)
+  sortOrder    Int           @default(0)
+  state        State         @relation(fields: [stateId], references: [id])
+  areas        Area[]
+  postalCodes  PostalCode[]
+  institutions Institution[]
+
+  @@map("cities")
+}
+
+/// Zone or area within a city, e.g. Kukatpally.
+model Area {
+  id           Int           @id @default(autoincrement())
+  cityId       Int
+  name         String        @db.VarChar(120)
+  slug         String        @db.VarChar(120)
+  latitude     Decimal       @db.Decimal(9, 6)
+  longitude    Decimal       @db.Decimal(9, 6)
+  city         City          @relation(fields: [cityId], references: [id])
+  localities   Locality[]
+  postalCodes  PostalCode[]
+  institutions Institution[]
+
+  @@unique([cityId, slug])
+  @@map("areas")
+}
+
+/// Neighbourhood within an area, e.g. KPHB Colony.
+model Locality {
+  id           Int           @id @default(autoincrement())
+  areaId       Int
+  name         String        @db.VarChar(120)
+  slug         String        @db.VarChar(120)
+  latitude     Decimal?      @db.Decimal(9, 6)
+  longitude    Decimal?      @db.Decimal(9, 6)
+  area         Area          @relation(fields: [areaId], references: [id])
+  institutions Institution[]
+
+  @@unique([areaId, slug])
+  @@map("localities")
+}
+
+model PostalCode {
+  id     Int    @id @default(autoincrement())
+  code   String @db.Char(6)
+  cityId Int
+  areaId Int
+  city   City   @relation(fields: [cityId], references: [id])
+  area   Area   @relation(fields: [areaId], references: [id])
+
+  @@unique([code, areaId])
+  @@index([code])
+  @@map("postal_codes")
+}
+
+// ─────────────────────── Categories and attributes ───────────────────────
+
+enum SchemaType {
+  EDUCATIONAL_ORGANIZATION
+  SCHOOL
+  PRESCHOOL
+  COLLEGE_OR_UNIVERSITY
+  LOCAL_BUSINESS
+}
+
+model Category {
+  id                  Int                   @id @default(autoincrement())
+  parentId            Int?
+  /// Plural, used in headings: "Engineering colleges".
+  name                String                @db.VarChar(120)
+  /// Singular, used on cards: "Engineering college".
+  singular            String                @db.VarChar(120)
+  /// URL segment, unique and never equal to an area slug.
+  slug                String                @unique @db.VarChar(120)
+  description         String?               @db.Text
+  /// Extra words that should find this category, comma separated: "engg,b.tech".
+  keywords            String?               @db.VarChar(500)
+  schemaType          SchemaType            @default(EDUCATIONAL_ORGANIZATION)
+  sortOrder           Int                   @default(0)
+  isActive            Boolean               @default(true)
+  parent              Category?             @relation("CategoryTree", fields: [parentId], references: [id])
+  children            Category[]            @relation("CategoryTree")
+  attributes          CategoryAttribute[]
+  primaryInstitutions Institution[]         @relation("PrimaryCategory")
+  institutions        InstitutionCategory[]
+
+  @@index([parentId])
+  @@map("categories")
+}
+
+enum AttributeType {
+  TEXT
+  NUMBER
+  BOOLEAN
+  SELECT
+  MULTI_SELECT
+}
+
+/// Category-specific fields (board, branches, batches, room types…) without a table per category.
+model CategoryAttribute {
+  id           Int                         @id @default(autoincrement())
+  categoryId   Int
+  key          String                      @db.VarChar(64)
+  label        String                      @db.VarChar(120)
+  type         AttributeType
+  /// For SELECT and MULTI_SELECT: [{ "value": "english", "label": "English" }]
+  options      Json?
+  unit         String?                     @db.VarChar(20)
+  isFilterable Boolean                     @default(false)
+  showOnCard   Boolean                     @default(false)
+  isRequired   Boolean                     @default(false)
+  sortOrder    Int                         @default(0)
+  category     Category                    @relation(fields: [categoryId], references: [id])
+  values       InstitutionAttributeValue[]
+
+  @@unique([categoryId, key])
+  @@map("category_attributes")
+}
+
+// ─────────────────────────── Academics ───────────────────────────
+
+model Board {
+  id           Int                @id @default(autoincrement())
+  name         String             @db.VarChar(120)
+  shortName    String             @db.VarChar(30)
+  slug         String             @unique @db.VarChar(60)
+  sortOrder    Int                @default(0)
+  institutions InstitutionBoard[]
+
+  @@map("boards")
+}
+
+enum CourseKind {
+  SCHOOL_LEVEL
+  INTERMEDIATE
+  DIPLOMA
+  UNDERGRADUATE
+  POSTGRADUATE
+  CERTIFICATE
+  EXAM_PREP
+  LANGUAGE
+  SKILL
+}
+
+model Course {
+  id           Int                 @id @default(autoincrement())
+  parentId     Int?
+  name         String              @db.VarChar(160)
+  slug         String              @unique @db.VarChar(160)
+  kind         CourseKind
+  parent       Course?             @relation("CourseTree", fields: [parentId], references: [id])
+  children     Course[]            @relation("CourseTree")
+  institutions InstitutionCourse[]
+
+  @@map("courses")
+}
+
+model Facility {
+  id           Int                   @id @default(autoincrement())
+  name         String                @db.VarChar(120)
+  slug         String                @unique @db.VarChar(120)
+  institutions InstitutionFacility[]
+
+  @@map("facilities")
+}
+
+// ─────────────────────────── Institutions ───────────────────────────
+
+enum OwnershipType {
+  PRIVATE
+  GOVERNMENT
+  AIDED
+  TRUST
+  OTHER
+}
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum FeePeriod {
+  YEAR
+  TERM
+  MONTH
+  COURSE
+}
+
+/// One listing: a school, college, coaching centre, hostel, bookstore or other service.
+/// Listings exist without any merchant account; ownership is separate (InstitutionOwner).
+model Institution {
+  id                Int            @id @default(autoincrement())
+  /// Stable, non-sequential public identifier (ULID).
+  publicId          String         @unique @db.Char(26)
+  slug              String         @unique @db.VarChar(160)
+  name              String         @db.VarChar(200)
+  shortDescription  String?        @db.VarChar(300)
+  description       String?        @db.Text
+  establishedYear   Int?           @db.SmallInt
+  ownershipType     OwnershipType?
+  primaryCategoryId Int
+
+  // Location
+  cityId      Int
+  areaId      Int
+  localityId  Int?
+  pinCode     String?  @db.Char(6)
+  addressLine String   @db.VarChar(300)
+  latitude    Decimal? @db.Decimal(9, 6)
+  longitude   Decimal? @db.Decimal(9, 6)
+
+  // Public contact details of the institution (never visitor data)
+  phone        String? @db.VarChar(20)
+  whatsapp     String? @db.VarChar(20)
+  email        String? @db.VarChar(160)
+  website      String? @db.VarChar(300)
+  socialLinks  Json?
+  openingHours Json?
+
+  // Fees and admissions
+  feeMin            Int?
+  feeMax            Int?
+  feePeriod         FeePeriod?
+  admissionsOpen    Boolean    @default(false)
+  admissionsCloseOn DateTime?  @db.Date
+
+  /// Ratings only from a real source; hidden while ratingCount is 0.
+  ratingAverage Decimal? @db.Decimal(2, 1)
+  ratingCount   Int      @default(0)
+
+  // Status (publication and verification are tracked separately)
+  publicationStatus  PublicationStatus  @default(DRAFT)
+  verificationStatus VerificationStatus @default(UNVERIFIED)
+  verifiedAt         DateTime?
+  publishedAt        DateTime?
+  /// Profile completeness and quality, used for default ordering. Recomputed on save.
+  rankScore          Int                @default(0)
+  /// Where the details came from and when they were last checked.
+  dataSource         String?            @db.VarChar(300)
+  lastCheckedAt      DateTime?
+  /// Development sample data. Never published in production.
+  isSample           Boolean            @default(false)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  createdById Int?
+  updatedById Int?
+
+  primaryCategory Category                    @relation("PrimaryCategory", fields: [primaryCategoryId], references: [id])
+  city            City                        @relation(fields: [cityId], references: [id])
+  area            Area                        @relation(fields: [areaId], references: [id])
+  locality        Locality?                   @relation(fields: [localityId], references: [id])
+  categories      InstitutionCategory[]
+  attributeValues InstitutionAttributeValue[]
+  boards          InstitutionBoard[]
+  courses         InstitutionCourse[]
+  facilities      InstitutionFacility[]
+  media           InstitutionMedia[]
+  owners          InstitutionOwner[]
+  claims          OwnershipClaim[]
+  snapshot        ListingSnapshot?
+
+  @@index([cityId, publicationStatus, rankScore])
+  @@index([areaId, publicationStatus, rankScore])
+  @@index([localityId])
+  @@index([pinCode])
+  @@index([latitude, longitude])
+  @@index([primaryCategoryId])
+  @@index([updatedAt])
+  @@fulltext([name, shortDescription])
+  @@map("institutions")
+}
+
+/// Every category a listing appears under, including the primary one and its ancestors.
+model InstitutionCategory {
+  institutionId Int
+  categoryId    Int
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  category      Category    @relation(fields: [categoryId], references: [id])
+
+  @@id([institutionId, categoryId])
+  @@index([categoryId, institutionId])
+  @@map("institution_categories")
+}
+
+model InstitutionAttributeValue {
+  institutionId Int
+  attributeId   Int
+  value         Json
+  institution   Institution       @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  attribute     CategoryAttribute @relation(fields: [attributeId], references: [id])
+
+  @@id([institutionId, attributeId])
+  @@index([attributeId])
+  @@map("institution_attribute_values")
+}
+
+model InstitutionBoard {
+  institutionId Int
+  boardId       Int
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  board         Board       @relation(fields: [boardId], references: [id])
+
+  @@id([institutionId, boardId])
+  @@index([boardId, institutionId])
+  @@map("institution_boards")
+}
+
+model InstitutionCourse {
+  institutionId  Int
+  courseId       Int
+  feeMin         Int?
+  feeMax         Int?
+  feePeriod      FeePeriod?
+  durationMonths Int?
+  seats          Int?
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  course         Course      @relation(fields: [courseId], references: [id])
+
+  @@id([institutionId, courseId])
+  @@index([courseId, institutionId])
+  @@map("institution_courses")
+}
+
+model InstitutionFacility {
+  institutionId Int
+  facilityId    Int
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  facility      Facility    @relation(fields: [facilityId], references: [id])
+
+  @@id([institutionId, facilityId])
+  @@map("institution_facilities")
+}
+
+enum MediaKind {
+  LOGO
+  COVER
+  GALLERY
+  VIDEO
+  DOCUMENT
+}
+
+enum MediaStatus {
+  UPLOADING
+  PROCESSING
+  READY
+  FAILED
+}
+
+/// A photo or video. The original sits in the private uploads bucket under
+/// storageKey; the media worker writes resized public copies and records them in variants.
+model InstitutionMedia {
+  id            Int         @id @default(autoincrement())
+  institutionId Int
+  kind          MediaKind
+  status        MediaStatus @default(UPLOADING)
+  /// Key in the uploads bucket: "<institution publicId>/<media id>.<ext>".
+  storageKey    String      @db.VarChar(300)
+  mimeType      String      @db.VarChar(80)
+  byteSize      Int?
+  originalName  String?     @db.VarChar(200)
+  width         Int?
+  height        Int?
+  durationSec   Int?
+  dominantColor String?     @db.Char(7)
+  /// { "imageBase": "img/<media id>", "widths": [256, 640], "formats": ["avif", "webp"], "video": null }
+  variants      Json?
+  alt           String?     @db.VarChar(200)
+  sortOrder     Int         @default(0)
+  /// Shown to editors when processing fails, e.g. "This file is not a supported image."
+  failureReason String?     @db.VarChar(300)
+  uploadedById  Int?
+  createdAt     DateTime    @default(now())
+  processedAt   DateTime?
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  @@index([institutionId, kind, sortOrder])
+  @@index([status, createdAt])
+  @@map("institution_media")
+}
+
+// ─────────────────── Merchants and listing ownership ───────────────────
+
+model Merchant {
+  id           Int                @id @default(autoincrement())
+  userId       Int                @unique
+  businessName String             @db.VarChar(200)
+  phone        String?            @db.VarChar(20)
+  createdAt    DateTime           @default(now())
+  user         User               @relation(fields: [userId], references: [id])
+  listings     InstitutionOwner[]
+  claims       OwnershipClaim[]
+
+  @@map("merchants")
+}
+
+enum OwnerRole {
+  OWNER
+  MANAGER
+}
+
+model InstitutionOwner {
+  institutionId Int
+  merchantId    Int
+  role          OwnerRole   @default(OWNER)
+  grantedAt     DateTime    @default(now())
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  merchant      Merchant    @relation(fields: [merchantId], references: [id])
+
+  @@id([institutionId, merchantId])
+  @@index([merchantId])
+  @@map("institution_owners")
+}
+
+enum ClaimStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+model OwnershipClaim {
+  id            Int         @id @default(autoincrement())
+  institutionId Int
+  merchantId    Int
+  status        ClaimStatus @default(PENDING)
+  /// S3 keys of the uploaded proof documents.
+  documents     Json?
+  note          String?     @db.Text
+  reviewedById  Int?
+  reviewedAt    DateTime?
+  createdAt     DateTime    @default(now())
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  merchant      Merchant    @relation(fields: [merchantId], references: [id])
+
+  @@index([status, createdAt])
+  @@index([institutionId])
+  @@map("ownership_claims")
+}
+
+// ─────────────────── Admin and merchant accounts ───────────────────
+
+enum UserKind {
+  ADMIN
+  MERCHANT
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  email         String         @unique @db.VarChar(160)
+  passwordHash  String         @db.VarChar(200)
+  name          String         @db.VarChar(120)
+  kind          UserKind
+  isActive      Boolean        @default(true)
+  lastLoginAt   DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  roles         UserRole[]
+  refreshTokens RefreshToken[]
+  merchant      Merchant?
+
+  @@map("users")
+}
+
+model Role {
+  id          Int              @id @default(autoincrement())
+  key         String           @unique @db.VarChar(60)
+  name        String           @db.VarChar(120)
+  description String?          @db.VarChar(300)
+  permissions RolePermission[]
+  users       UserRole[]
+
+  @@map("roles")
+}
+
+/// Granular permission such as "institutions.update". Roles group them; code checks permissions.
+model Permission {
+  id          Int              @id @default(autoincrement())
+  key         String           @unique @db.VarChar(80)
+  description String?          @db.VarChar(300)
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       Int
+  permissionId Int
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId Int
+  roleId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+/// Refresh tokens rotate on every use; reuse of an old token revokes its whole family,
+/// except within a few seconds of its rotation, when it is parallel requests racing.
+model RefreshToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  familyId  String    @db.Char(26)
+  tokenHash String    @unique @db.Char(64)
+  expiresAt DateTime
+  revokedAt DateTime?
+  /// Set when the token was swapped for a new one (not when the session was ended).
+  rotatedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+/// Sign-in attempts to the admin and merchant panels (staff accounts, not public visitors).
+model LoginHistory {
+  id        BigInt   @id @default(autoincrement())
+  userId    Int?
+  email     String   @db.VarChar(160)
+  success   Boolean
+  ip        String?  @db.VarChar(45)
+  userAgent String?  @db.VarChar(300)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([email, createdAt])
+  @@map("login_history")
+}
+
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  actorId    Int?
+  action     String   @db.VarChar(80)
+  entityType String   @db.VarChar(40)
+  entityId   String   @db.VarChar(40)
+  changes    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}
+
+// ─────────────────────────── SEO ───────────────────────────
+
+enum RobotsDirective {
+  INDEX_FOLLOW
+  NOINDEX_FOLLOW
+  NOINDEX_NOFOLLOW
+}
+
+/// Admin overrides for any public path. Without a row, rules in code decide.
+model SeoOverride {
+  id               Int              @id @default(autoincrement())
+  path             String           @unique @db.VarChar(255)
+  title            String?          @db.VarChar(200)
+  description      String?          @db.VarChar(320)
+  canonicalPath    String?          @db.VarChar(255)
+  robots           RobotsDirective?
+  ogImageKey       String?          @db.VarChar(300)
+  intro            String?          @db.Text
+  includeInSitemap Boolean?
+  updatedAt        DateTime         @updatedAt
+
+  @@map("seo_overrides")
+}
+
+model Redirect {
+  id         Int      @id @default(autoincrement())
+  fromPath   String   @unique @db.VarChar(255)
+  toPath     String   @db.VarChar(255)
+  statusCode Int      @default(301)
+  createdAt  DateTime @default(now())
+
+  @@map("redirects")
+}
+
+// ─────────────────── Read model, outbox and search demand ───────────────────
+
+/// Prepared JSON for cards and profile pages, rebuilt whenever a listing changes.
+model ListingSnapshot {
+  institutionId Int         @id
+  card          Json
+  profile       Json
+  version       Int         @default(1)
+  builtAt       DateTime    @updatedAt
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  @@map("listing_snapshots")
+}
+
+/// Written in the same transaction as a change. The relay hands rows to the queue
+/// and leases them for 5 minutes; a row is done only when processedAt is set,
+/// so no update is lost even if Redis or a worker restarts.
+model OutboxEvent {
+  id            BigInt    @id @default(autoincrement())
+  type          String    @db.VarChar(64)
+  aggregateType String    @db.VarChar(32)
+  aggregateId   String    @db.VarChar(64)
+  payload       Json
+  createdAt     DateTime  @default(now())
+  /// Next time the relay may hand this row to the queue.
+  availableAt   DateTime  @default(now())
+  processedAt   DateTime?
+  attempts      Int       @default(0)
+  lastError     String?   @db.Text
+
+  @@index([processedAt, availableAt])
+  @@map("outbox_events")
+}
+
+/// What visitors searched for, to find uncovered areas. No IP, no device or visitor ID.
+model SearchLog {
+  id          BigInt   @id @default(autoincrement())
+  query       String   @db.VarChar(200)
+  cityId      Int?
+  areaId      Int?
+  categoryId  Int?
+  resultCount Int
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([cityId, categoryId, createdAt])
+  @@map("search_logs")
+}

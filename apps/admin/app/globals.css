@@ -1,0 +1,10 @@
+@import 'tailwindcss';
+@import '../../../design/theme.css';
+
+@layer base {
+  /* Numbers in tables and counters line up. */
+  table,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

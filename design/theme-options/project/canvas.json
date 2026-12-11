@@ -1,0 +1,119 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-11T10:00:00Z"
+ },
+ "title": "Public site theme options",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 1560,
+   "title": "A · Chalk — Home",
+   "expand": "fill"
+  },
+  "A-profile.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 1880,
+   "title": "A · Chalk — Institution",
+   "expand": "fill"
+  },
+  "B-home.dc.html": {
+   "x": 0,
+   "y": 2280,
+   "w": 1280,
+   "h": 1500,
+   "title": "B · Ledger — Home",
+   "expand": "fill"
+  },
+  "B-profile.dc.html": {
+   "x": 1360,
+   "y": 2280,
+   "w": 1280,
+   "h": 1850,
+   "title": "B · Ledger — Institution",
+   "expand": "fill"
+  },
+  "C-home.dc.html": {
+   "x": 0,
+   "y": 4530,
+   "w": 1280,
+   "h": 800,
+   "title": "C · Atlas — Home",
+   "expand": "fill"
+  },
+  "C-profile.dc.html": {
+   "x": 1360,
+   "y": 4530,
+   "w": 1280,
+   "h": 960,
+   "title": "C · Atlas — Institution",
+   "expand": "fill"
+  },
+  "D-home.dc.html": {
+   "x": 0,
+   "y": 5890,
+   "w": 1280,
+   "h": 1400,
+   "title": "D · Bright — Home",
+   "expand": "fill"
+  },
+  "D-profile.dc.html": {
+   "x": 1360,
+   "y": 5890,
+   "w": 1280,
+   "h": 1300,
+   "title": "D · Bright — Institution",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "A-profile.dc.html",
+  "B-home.dc.html",
+  "B-profile.dc.html",
+  "C-home.dc.html",
+  "C-profile.dc.html",
+  "D-home.dc.html",
+  "D-profile.dc.html"
+ ],
+ "notes": {
+  "tA": {
+   "x": 0,
+   "y": -280,
+   "text": "A · Chalk — clean directory (what is built today)",
+   "kind": "title1",
+   "maxW": 2640
+  },
+  "tB": {
+   "x": 0,
+   "y": 2000,
+   "text": "B · Ledger — editorial, serif, calm",
+   "kind": "title1",
+   "maxW": 2640
+  },
+  "tC": {
+   "x": 0,
+   "y": 4250,
+   "text": "C · Atlas — map-first, compact, for comparing",
+   "kind": "title1",
+   "maxW": 2640
+  },
+  "tD": {
+   "x": 0,
+   "y": 5610,
+   "text": "D · Bright — friendly, colour per category",
+   "kind": "title1",
+   "maxW": 2640
+  }
+ },
+ "designSystems": []
+}

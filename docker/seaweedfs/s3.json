@@ -1,0 +1,13 @@
+{
+  "identities": [
+    {
+      "name": "search100-dev",
+      "credentials": [{ "accessKey": "search100-dev", "secretKey": "dev-only-s3-secret-key" }],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    },
+    {
+      "name": "anonymous",
+      "actions": ["Read:search100-media"]
+    }
+  ]
+}

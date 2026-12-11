@@ -1,0 +1,187 @@
+# Production on one VPS. Fill in deploy/.env first, then run deploy/deploy.sh.
+# Only NGINX is reachable from outside. The API is also published on
+# 127.0.0.1:4100 so the public site can be built against it (see deploy.sh).
+name: search100
+
+x-api-environment: &api-environment
+  NODE_ENV: production
+  HOST: 0.0.0.0
+  PORT: "4100"
+  DATABASE_URL: mysql://search100:${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in deploy/.env}@mysql:3306/search100
+  # Two Redis servers: queue jobs must never be evicted, the cache may be.
+  REDIS_URL: redis://redis-cache:6379
+  QUEUE_REDIS_URL: redis://redis-queue:6379
+  RUN_WORKER: "false"
+  PUBLIC_SITE_URL: https://${SITE_DOMAIN:?Set SITE_DOMAIN in deploy/.env}
+  WEB_REVALIDATE_URL: http://web:3100/api/revalidate/
+  REVALIDATE_SECRET: ${REVALIDATE_SECRET:?Set REVALIDATE_SECRET in deploy/.env}
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in deploy/.env}
+  S3_REGION: ${S3_REGION:-ap-south-2}
+  S3_UPLOADS_BUCKET: ${S3_UPLOADS_BUCKET:?Set S3_UPLOADS_BUCKET in deploy/.env}
+  S3_MEDIA_BUCKET: ${S3_MEDIA_BUCKET:?Set S3_MEDIA_BUCKET in deploy/.env}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+  MEDIA_CDN_URL: ${MEDIA_CDN_URL:?Set MEDIA_CDN_URL in deploy/.env}
+  ADMIN_ORIGIN: https://${ADMIN_DOMAIN:?Set ADMIN_DOMAIN in deploy/.env}
+  CDN_PURGE_PROVIDER: ${CDN_PURGE_PROVIDER:-none}
+  CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+  CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+
+x-service: &service
+  restart: unless-stopped
+  init: true
+  logging:
+    driver: local
+    options:
+      max-size: 20m
+      max-file: "5"
+
+services:
+  mysql:
+    <<: *service
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: search100
+      MYSQL_USER: search100
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in deploy/.env}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      # Index 2-letter words such as "IB" for full-text search.
+      - --innodb-ft-min-token-size=2
+      - --innodb-buffer-pool-size=1G
+      - --skip-name-resolve
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis-queue:
+    <<: *service
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-queue-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis-cache:
+    <<: *service
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *service
+    build: { context: .., target: api }
+    image: search100/api:latest
+    environment: *api-environment
+    ports:
+      - "127.0.0.1:4100:4100"
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis-queue: { condition: service_healthy }
+      redis-cache: { condition: service_healthy }
+
+  worker:
+    <<: *service
+    build: { context: .., target: worker }
+    image: search100/worker:latest
+    environment:
+      <<: *api-environment
+      MEDIA_CONCURRENCY: "2"
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis-queue: { condition: service_healthy }
+      redis-cache: { condition: service_healthy }
+
+  web:
+    <<: *service
+    build:
+      context: ..
+      target: web
+      # The build prerenders pages from the API published on 127.0.0.1:4100.
+      network: host
+      args:
+        SITE_URL: https://${SITE_DOMAIN}
+        NEXT_PUBLIC_MEDIA_CDN_URL: ${MEDIA_CDN_URL}
+        NEXT_PUBLIC_MAP_TILES_URL: ${MAP_TILES_URL:-}
+        NEXT_PUBLIC_SITE_NAME: ${SITE_NAME:-Chalk}
+        NEXT_PUBLIC_DEFAULT_CITY: ${DEFAULT_CITY:-hyderabad}
+        API_URL: http://127.0.0.1:4100
+    image: search100/web:latest
+    environment:
+      API_URL: http://api:4100
+      SITE_URL: https://${SITE_DOMAIN}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET}
+    depends_on:
+      api: { condition: service_healthy }
+
+  admin:
+    <<: *service
+    build: { context: .., target: admin }
+    image: search100/admin:latest
+    environment:
+      API_URL: http://api:4100
+      ADMIN_ORIGIN: https://${ADMIN_DOMAIN}
+      PUBLIC_SITE_URL: https://${SITE_DOMAIN}
+      MEDIA_CDN_URL: ${MEDIA_CDN_URL}
+      # Browsers upload straight to this bucket (Content-Security-Policy connect-src).
+      S3_UPLOAD_ORIGIN: https://${S3_UPLOADS_BUCKET}.s3.${S3_REGION:-ap-south-2}.amazonaws.com
+    depends_on:
+      api: { condition: service_healthy }
+
+  nginx:
+    <<: *service
+    image: nginx:stable-alpine
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN}
+      # Only these are filled into templates/*.template; NGINX's own $variables are left alone.
+      NGINX_ENVSUBST_FILTER: ^(SITE_DOMAIN|ADMIN_DOMAIN)$$
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/cloudflare.conf:/etc/nginx/cloudflare.conf:ro
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      web: { condition: service_healthy }
+      admin: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/nginx-health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  # One-off jobs: migrations (deploy.sh runs these) and the first seed.
+  #   docker compose run --rm tools pnpm db:deploy
+  #   docker compose run --rm -e SEED_SAMPLE_DATA=false tools pnpm db:seed
+  tools:
+    build: { context: .., target: tools }
+    image: search100/tools:latest
+    profiles: ["tools"]
+    environment:
+      <<: *api-environment
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_SAMPLE_DATA: "false"
+    depends_on:
+      mysql: { condition: service_healthy }
+
+volumes:
+  mysql-data:
+  redis-queue-data:

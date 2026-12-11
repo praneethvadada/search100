@@ -1,0 +1,67 @@
+# Local development services. The apps run on the host with `pnpm dev`.
+# Ports are bound to 127.0.0.1 so nothing here is reachable from the network.
+name: search100
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: search100
+      MYSQL_ROOT_PASSWORD: search100-root
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      # Index 2-letter words such as "IB" for full-text search.
+      - --innodb-ft-min-token-size=2
+    ports:
+      - '127.0.0.1:3307:3306'
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-psearch100-root']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    # BullMQ needs "noeviction". In production run a separate cache Redis with allkeys-lru.
+    command:
+      ['redis-server', '--save', '', '--appendonly', 'no', '--maxmemory-policy', 'noeviction']
+    ports:
+      - '127.0.0.1:6380:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  s3:
+    # S3-compatible storage for photos and videos. Production uses Amazon S3.
+    # Buckets: search100-uploads (private originals), search100-media (public renditions).
+    image: chrislusf/seaweedfs:3.80
+    command:
+      - server
+      - -dir=/data
+      - -s3
+      - -s3.port=8333
+      - -s3.config=/etc/seaweedfs/s3.json
+      # The admin panel uploads straight from the browser to the uploads bucket, and the
+      # public site's map reads its street tiles from the media bucket.
+      - -s3.allowedOrigins=http://localhost:3200,http://127.0.0.1:3200,http://localhost:3100,http://127.0.0.1:3100
+      - -master.volumeSizeLimitMB=1024
+      - -volume.max=0
+    ports:
+      - '127.0.0.1:9400:8333'
+    volumes:
+      - s3-data:/data
+      - ./docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8333/healthz']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  mysql-data:
+  s3-data:
