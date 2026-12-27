@@ -12,29 +12,24 @@ export function CategoryGrid({
   raised?: boolean;
 }) {
   return (
-    <ul className={`grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 ${raised ? '' : 'mt-5'}`}>
-      {items.map((item) => {
+    <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
+      {items.map((item, i) => {
         const Icon = categoryIcon(item.slug);
+        const warm = i % 3 === 0;
         return (
           <li key={item.slug} style={themeStyle(item.slug)}>
             <IntentLink
               href={item.path}
-              className={`flex h-full items-center gap-3 rounded-xl bg-bg p-3 transition-shadow sm:gap-4 sm:p-4 ${
-                raised
-                  ? 'shadow-md hover:shadow-lg'
-                  : 'border border-line hover:border-(--cat) hover:shadow-md'
-              }`}
+              className={`group grid min-h-[132px] grid-cols-[1fr_104px] items-stretch overflow-hidden rounded-[18px] text-[15px] transition-shadow hover:shadow-[inset_0_0_0_3px_var(--color-brand)] max-sm:grid-cols-1 max-sm:min-h-0 ${warm ? 'bg-accent-soft' : 'bg-bg-subtle'}`}
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-(--cat-soft) text-(--cat) sm:h-12 sm:w-12">
-                <Icon width={22} height={22} />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-body-sm font-bold text-ink sm:text-body">
-                  {item.name}
-                </span>
-                <span className="block text-caption text-ink-subtle">
+              <span className="flex flex-col justify-center gap-1 p-4 sm:p-5">
+                <span className="block text-heading-3 text-ink">{item.name}</span>
+                <span className="block text-ink-muted">
                   {formatCount(item.count, 'place')}
                 </span>
+              </span>
+              <span className="hidden items-center justify-center sm:flex" aria-hidden="true">
+                <Icon width={32} height={32} className="text-(--cat) opacity-40" />
               </span>
             </IntentLink>
           </li>

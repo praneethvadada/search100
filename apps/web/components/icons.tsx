@@ -128,14 +128,8 @@ export function categoryIcon(slug: string): Icon {
   return CapIcon;
 }
 
-/** Brand mark: an open book under a rising sun. Deliberately not a letter, while the name is undecided. */
 export function LogoMark({ className = 'h-8 w-8' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="10" fill="#ff9b7a" />
-      <circle cx="16" cy="10.2" r="3.3" fill="#3730a3" />
-      <path d="M15.3 16.1c-2.5-1.5-5.3-1.9-8.3-1.4v9.2c3-.5 5.8-.1 8.3 1.4z" fill="#1a1033" />
-      <path d="M16.7 16.1c2.5-1.5 5.3-1.9 8.3-1.4v9.2c-3-.5-5.8-.1-8.3 1.4z" fill="#1a1033" />
-    </svg>
+    <img src="/brand/logo.png" alt="" aria-hidden="true" className={className} />
   );
 }

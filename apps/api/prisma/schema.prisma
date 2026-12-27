@@ -295,6 +295,8 @@ model Institution {
   lastCheckedAt      DateTime?
   /// Development sample data. Never published in production.
   isSample           Boolean            @default(false)
+  /// Promoted to the home page featured section.
+  isFeatured         Boolean            @default(false)
   /// Set when an institution owner sent this listing in for review from the owner panel.
   submittedAt        DateTime?
   /// Last time an owner changed the listing from the owner panel.
@@ -697,4 +699,132 @@ model SearchLog {
   @@index([createdAt])
   @@index([cityId, categoryId, createdAt])
   @@map("search_logs")
+}
+
+// ─────────────────── Home page content (admin-managed) ───────────────────
+
+/// Full-width promotional slide on the home page carousel.
+model Banner {
+  id          Int       @id @default(autoincrement())
+  title       String    @db.VarChar(200)
+  subtitle    String?   @db.VarChar(100)
+  description String?   @db.VarChar(500)
+  ctaText     String?   @db.VarChar(60)
+  ctaUrl      String?   @db.VarChar(300)
+  imageKey    String?   @db.VarChar(300)
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@map("banners")
+}
+
+enum EventCategory {
+  HACKATHON
+  COMPETITION
+  EXHIBITION
+  COLLEGE_FEST
+  WORKSHOP
+  SEMINAR
+  OTHER
+}
+
+/// Upcoming events, hackathons, fests shown on the home page.
+model Event {
+  id          Int           @id @default(autoincrement())
+  title       String        @db.VarChar(200)
+  slug        String        @unique @db.VarChar(200)
+  description String?       @db.Text
+  category    EventCategory @default(OTHER)
+  venue       String?       @db.VarChar(200)
+  cityId      Int?
+  imageKey    String?       @db.VarChar(300)
+  ctaUrl      String?       @db.VarChar(300)
+  startsAt    DateTime
+  endsAt      DateTime?
+  isActive    Boolean       @default(true)
+  isFeatured  Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([isActive, startsAt])
+  @@index([cityId])
+  @@map("events")
+}
+
+enum AnnouncementTag {
+  EXAMS
+  ADMISSIONS
+  SCHOLARSHIPS
+  RESULTS
+  DEADLINE
+  NEW
+  GENERAL
+}
+
+/// Education announcements: exam dates, admissions, scholarships.
+model Announcement {
+  id        Int               @id @default(autoincrement())
+  title     String            @db.VarChar(200)
+  slug      String            @unique @db.VarChar(200)
+  body      String?           @db.Text
+  tag       AnnouncementTag   @default(GENERAL)
+  sourceUrl String?           @db.VarChar(300)
+  isActive  Boolean           @default(true)
+  publishAt DateTime          @default(now())
+  expiresAt DateTime?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@index([isActive, publishAt])
+  @@map("announcements")
+}
+
+/// Special offers and discounts from institutions.
+model Offer {
+  id            Int       @id @default(autoincrement())
+  title         String    @db.VarChar(200)
+  slug          String    @unique @db.VarChar(200)
+  description   String?   @db.Text
+  discount      String    @db.VarChar(60)
+  institutionId Int?
+  imageKey      String?   @db.VarChar(300)
+  ctaUrl        String?   @db.VarChar(300)
+  isActive      Boolean   @default(true)
+  startsAt      DateTime?
+  endsAt        DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([isActive, startsAt])
+  @@map("offers")
+}
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  RESOLVED
+  SPAM
+}
+
+/// Form submissions from the general enquiry form on the home page.
+model Enquiry {
+  id        Int           @id @default(autoincrement())
+  name      String        @db.VarChar(120)
+  email     String        @db.VarChar(160)
+  phone     String?       @db.VarChar(20)
+  category  String?       @db.VarChar(60)
+  message   String?       @db.Text
+  status    EnquiryStatus @default(NEW)
+  note      String?       @db.Text
+  ip        String?       @db.VarChar(45)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@map("enquiries")
 }

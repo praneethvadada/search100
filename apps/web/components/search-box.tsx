@@ -114,7 +114,7 @@ export function SearchBox({
   return (
     <form role="search" action="/search/" method="get" onSubmit={submit} className="relative w-full">
       <div
-        className={`flex items-center gap-1 bg-bg focus-within:ring-2 ${large ? 'h-16 rounded-full pr-2 shadow-lg focus-within:ring-accent' : 'h-11 rounded-full border border-line-strong pr-1 focus-within:border-brand focus-within:ring-focus/30'}`}
+        className={`flex items-center gap-1 bg-bg-subtle focus-within:ring-2 ${large ? 'h-[60px] rounded-[14px] pr-2 focus-within:ring-accent' : 'h-11 rounded-full border border-line-strong pr-1 focus-within:border-brand focus-within:ring-focus/30'}`}
       >
         {large && <SearchIcon className="ml-5 shrink-0 text-ink-subtle" width={20} height={20} />}
         <label htmlFor={`${id}q`} className="sr-only">
@@ -144,7 +144,7 @@ export function SearchBox({
           enterKeyHint="search"
           maxLength={200}
           autoFocus={autoFocus}
-          placeholder={large ? 'Try “CBSE schools in Kukatpally”' : 'Search schools, colleges, coaching'}
+          placeholder={large ? 'Search schools, colleges, courses...' : 'Search schools, colleges, coaching'}
           className={`h-full min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-subtle [&::-webkit-search-cancel-button]:hidden ${large ? 'px-3 text-title font-normal' : 'pl-4 text-body-sm'}`}
         />
         <button
@@ -161,7 +161,7 @@ export function SearchBox({
         <button
           type="submit"
           aria-label="Search"
-          className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full font-semibold ${large ? 'h-12 bg-accent px-7 text-body text-on-accent hover:brightness-95' : 'h-9 w-9 bg-brand text-on-brand hover:bg-brand-hover'}`}
+          className={`inline-flex shrink-0 items-center justify-center gap-1.5 font-semibold ${large ? 'h-[52px] rounded-[14px] bg-brand px-8 text-body text-on-brand hover:bg-brand-hover' : 'h-9 w-9 rounded-full bg-accent text-on-accent hover:brightness-95'}`}
         >
           {large ? <span>Search</span> : <SearchIcon width={18} height={18} />}
         </button>

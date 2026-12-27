@@ -41,11 +41,11 @@ const SIZES = {
 } as const;
 
 const VARIANTS = {
-  primary: 'bg-brand text-on-brand hover:bg-brand-hover',
+  primary: 'bg-accent text-on-accent hover:brightness-95',
   secondary: 'border border-line bg-bg text-ink hover:border-line-strong hover:bg-bg-subtle',
-  /** On a coloured band: white, and see-through white. */
   light: 'bg-white text-ink hover:bg-bg-muted',
   glass: 'bg-white/15 text-white hover:bg-white/25',
+  brand: 'bg-brand text-on-brand hover:bg-brand-hover',
 } as const;
 
 export function buttonClass(variant: keyof typeof VARIANTS = 'secondary', size: keyof typeof SIZES = 'md'): string {

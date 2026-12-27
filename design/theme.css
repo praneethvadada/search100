@@ -1,17 +1,9 @@
 /*
- * Bright — the white theme for the education discovery platform: indigo, coral, and a colour per category.
+ * Hyderabadedu.in — teal and amber theme for the education services platform.
  *
  * Tailwind CSS v4. In app/globals.css:
  *   @import "tailwindcss";
  *   @import "../design/theme.css";
- *
- * Type uses each device's own UI font: Roboto on Android, San Francisco on Apple devices,
- * Segoe UI on Windows. Nothing to download and no swap when it arrives. (Measured: self-hosted
- * Inter cost 133 KB on every page that shows ₹, because the sign sits in its latin-ext file.)
- *
- * Utilities you get: bg-bg, bg-bg-subtle, text-ink, text-ink-muted, border-line, bg-brand,
- * text-on-brand, bg-accent, rounded-lg, shadow-md, text-heading-1, aspect-gallery, max-w-reading …
- * Tailwind's default colour palette is switched off so only theme colours can be used.
  */
 
 @theme {
@@ -20,31 +12,31 @@
 
   /* Surfaces */
   --color-bg: #ffffff;
-  --color-bg-subtle: #f7f6fc;
-  --color-bg-muted: #f2f0fb;
+  --color-bg-subtle: #EDF4F3;
+  --color-bg-muted: #CBE3E0;
 
   /* Lines */
-  --color-line: #ece9f5;
-  --color-line-strong: #8a84a0;
+  --color-line: #C9D9D7;
+  --color-line-strong: #7E9A98;
 
   /* Text */
-  --color-ink: #1a1033;
-  --color-ink-muted: #4a4460;
-  --color-ink-subtle: #5f5975;
+  --color-ink: #0D2B2D;
+  --color-ink-muted: #43605F;
+  --color-ink-subtle: #5A7A78;
 
-  /* Brand: indigo */
-  --color-brand: #3730a3;
-  --color-brand-hover: #2b2589;
-  --color-brand-soft: #eeedfb;
+  /* Brand: teal */
+  --color-brand: #0D3B3E;
+  --color-brand-hover: #0A2F31;
+  --color-brand-soft: #EDF4F3;
   --color-on-brand: #ffffff;
 
-  /* Accent: coral (logo, the search button, highlights). Always with dark text: white on coral is unreadable. */
-  --color-accent: #ff9b7a;
-  --color-accent-soft: #fff1ea;
-  --color-accent-ink: #9a3412;
-  --color-on-accent: #1a1033;
+  /* Accent: amber (CTA buttons, highlights) */
+  --color-accent: #FF9F1C;
+  --color-accent-soft: #FFE9CB;
+  --color-accent-ink: #A53B0A;
+  --color-on-accent: #0D2B2D;
 
-  /* Status (admin and merchant panels, form errors) */
+  /* Status */
   --color-success: #17703f;
   --color-success-soft: #e5f4eb;
   --color-warning: #935700;
@@ -53,7 +45,7 @@
   --color-danger-soft: #fdecea;
   --color-info: #1d5da3;
   --color-info-soft: #e8f0fa;
-  --color-focus: #1d5da3;
+  --color-focus: #0D3B3E;
 
   /* Type scale */
   --text-display: 48px;
@@ -97,12 +89,12 @@
   --radius-2xl: 28px;
 
   /* Shadows: only for things that float */
-  --shadow-sm: 0 1px 2px rgba(26, 16, 51, 0.06);
-  --shadow-md: 0 1px 2px rgba(26, 16, 51, 0.06), 0 4px 12px rgba(26, 16, 51, 0.08);
-  --shadow-lg: 0 4px 8px rgba(26, 16, 51, 0.06), 0 16px 32px rgba(26, 16, 51, 0.12);
+  --shadow-sm: 0 1px 2px rgba(13, 59, 62, 0.06);
+  --shadow-md: 0 1px 2px rgba(13, 59, 62, 0.06), 0 4px 12px rgba(13, 59, 62, 0.08);
+  --shadow-lg: 0 4px 8px rgba(13, 59, 62, 0.06), 0 16px 32px rgba(13, 59, 62, 0.12);
 
   /* Widths and image ratios */
-  --container-page: 1200px;
+  --container-page: 1320px;
   --container-reading: 720px;
   --aspect-cover: 16 / 9;
   --aspect-gallery: 4 / 3;

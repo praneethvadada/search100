@@ -2,17 +2,17 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BuildingIcon, HomeIcon, InboxIcon, ListIcon, UserIcon, UsersIcon } from './icons';
+import { BuildingIcon, CalendarIcon, HomeIcon, ImageIcon, InboxIcon, ListIcon, MailIcon, MegaphoneIcon, StarIcon, TagIcon, UserIcon, UsersIcon } from './icons';
 
 export interface NavItem {
   href: string;
   label: string;
-  icon: 'home' | 'list' | 'users' | 'user' | 'inbox' | 'building';
+  icon: 'home' | 'list' | 'users' | 'user' | 'inbox' | 'building' | 'calendar' | 'megaphone' | 'tag' | 'mail' | 'image' | 'star';
   /** Things waiting, shown as a small number. */
   count?: number;
 }
 
-const ICONS = { home: HomeIcon, list: ListIcon, users: UsersIcon, user: UserIcon, inbox: InboxIcon, building: BuildingIcon };
+const ICONS = { home: HomeIcon, list: ListIcon, users: UsersIcon, user: UserIcon, inbox: InboxIcon, building: BuildingIcon, calendar: CalendarIcon, megaphone: MegaphoneIcon, tag: TagIcon, mail: MailIcon, image: ImageIcon, star: StarIcon };
 
 export function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname();

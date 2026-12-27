@@ -11,6 +11,11 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   const items: NavItem[] = [
     { href: '/', label: 'Overview', icon: 'home' },
     { href: '/listings', label: 'Listings', icon: 'list' },
+    { href: '/banners', label: 'Banners', icon: 'image' },
+    { href: '/events', label: 'Events', icon: 'calendar' },
+    { href: '/announcements', label: 'Announcements', icon: 'megaphone' },
+    { href: '/offers', label: 'Offers', icon: 'tag' },
+    { href: '/enquiries', label: 'Enquiries', icon: 'mail' },
     ...(can(me, 'claims.review') ? [{ href: '/requests', label: 'Requests', icon: 'inbox', count: waiting } as const] : []),
     ...(can(me, 'owners.manage') ? [{ href: '/owners', label: 'Owners', icon: 'building' } as const] : []),
     ...(can(me, 'users.manage') ? [{ href: '/team', label: 'Team', icon: 'users' } as const] : []),

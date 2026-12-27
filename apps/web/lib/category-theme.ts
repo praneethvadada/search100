@@ -8,12 +8,12 @@ import type { CSSProperties } from 'react';
 export type CategoryTheme = { key: string; strong: string; soft: string };
 
 const THEMES = {
-  school: { key: 'school', strong: '#1d4ed8', soft: '#eaf0fe' },
+  school: { key: 'school', strong: '#0D3B3E', soft: '#EDF4F3' },
   preschool: { key: 'preschool', strong: '#be185d', soft: '#fdebf3' },
-  college: { key: 'college', strong: '#6d28d9', soft: '#f1ebfe' },
-  coaching: { key: 'coaching', strong: '#c2410c', soft: '#fff0e8' },
+  college: { key: 'college', strong: '#2F7F80', soft: '#CBE3E0' },
+  coaching: { key: 'coaching', strong: '#A53B0A', soft: '#FFE9CB' },
   skills: { key: 'skills', strong: '#0f766e', soft: '#e3f5f2' },
-  services: { key: 'services', strong: '#475569', soft: '#eef1f5' },
+  services: { key: 'services', strong: '#43605F', soft: '#EDF4F3' },
 } satisfies Record<string, CategoryTheme>;
 
 /** Takes a category slug ("jee-coaching") or a card's label ("JEE coaching centre"). */

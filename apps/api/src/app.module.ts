@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
+import { ContentModule } from './content/content.module';
 import { env } from './config/env';
 import { CoreModule } from './core/core.module';
 import { HealthController } from './health.controller';
@@ -13,6 +14,7 @@ import { WorkerModule } from './worker/worker.module';
   imports: [
     CoreModule,
     CatalogModule,
+    ContentModule,
     SearchModule,
     AuthModule,
     AdminModule,

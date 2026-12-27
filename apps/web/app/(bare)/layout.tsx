@@ -5,7 +5,7 @@ import { SiteHeader } from '@/components/site-chrome';
 export default function BareLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <SiteHeader withSearch={false} tone="brand" />
+      <SiteHeader withSearch={false} />
       <main id="main" className="flex-1">
         {children}
       </main>

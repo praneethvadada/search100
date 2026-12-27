@@ -1,5 +1,5 @@
 import { site } from '@/lib/site';
-import { LogoMark, ShieldIcon } from './icons';
+import { LogoMark } from './icons';
 import { IntentLink } from './intent-link';
 import { SearchBox } from './search-box';
 import { Container } from './ui';
@@ -7,38 +7,56 @@ import { Container } from './ui';
 export function SiteHeader({ withSearch = true, tone = 'light' }: { withSearch?: boolean; tone?: 'light' | 'brand' }) {
   const onBrand = tone === 'brand';
   return (
-    <header className={onBrand ? 'bg-brand text-white' : 'border-b border-line bg-bg'}>
-      <Container className="flex flex-wrap items-center gap-x-6 gap-y-3 py-3">
+    <header className="sticky top-0 z-20 bg-white shadow-[0_1px_0_var(--color-line)]">
+      <div className="bg-brand text-white max-lg:hidden">
+        <Container className="flex items-center justify-between gap-4 py-2 text-body-sm">
+          <span>Search and compare schools, colleges and coaching centres across {site.defaultCityName}</span>
+          <div className="flex items-center gap-5">
+            {site.ownerUrl && (
+              <a href={`${site.ownerUrl}/register`} className="inline-flex items-center hover:underline">
+                List your institution
+              </a>
+            )}
+          </div>
+        </Container>
+      </div>
+      <Container className="grid grid-cols-[auto_1fr_auto] items-center gap-7 py-3 max-lg:grid-cols-[1fr_auto]">
         <IntentLink
           href="/"
-          className={`flex items-center gap-2 rounded-md text-heading-3 font-extrabold ${onBrand ? 'text-white' : 'text-ink'}`}
+          className="flex items-center gap-2.5 text-[20px] font-bold text-ink"
           aria-label={`${site.name} home`}
         >
-          <LogoMark className="h-9 w-9" />
-          <span>{site.name}</span>
+          <LogoMark className="h-20 w-20" />
+          <span>
+            <span className="text-brand">Hyderabad</span>
+            <span className="text-accent">edu</span>
+            <span className="text-brand">.in</span>
+          </span>
         </IntentLink>
         {withSearch && (
-          <div className="order-last w-full md:order-none md:w-auto md:max-w-xl md:flex-1">
+          <div className="max-lg:hidden">
             <SearchBox />
           </div>
         )}
-        <nav aria-label="Main" className="ml-auto flex flex-wrap gap-1 text-body-sm font-semibold">
-          {NAV.map((item) => (
-            <IntentLink
-              key={item.href}
-              href={item.href}
-              className={`rounded-full px-3.5 py-2 max-sm:hidden ${onBrand ? 'text-white hover:bg-white/15' : 'text-ink-muted hover:bg-brand-soft hover:text-brand'}`}
-            >
-              {item.label}
-            </IntentLink>
-          ))}
+        <nav aria-label="Main" className="flex items-center gap-2 text-body-sm font-semibold">
           <IntentLink
             href={`/${site.defaultCity}/`}
-            className={`rounded-full px-3.5 py-2 ${onBrand ? 'bg-white/15 text-white hover:bg-white/25' : 'bg-brand-soft text-brand hover:bg-bg-muted'}`}
+            className="rounded-full bg-accent px-5 py-2.5 font-bold text-on-accent hover:brightness-95"
           >
-            {site.defaultCityName}
+            Explore {site.defaultCityName}
           </IntentLink>
         </nav>
+      </Container>
+      <Container className="flex items-center gap-2 overflow-x-auto pb-3 text-[15.5px] font-semibold max-lg:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {NAV.map((item) => (
+          <IntentLink
+            key={item.href}
+            href={item.href}
+            className="rounded-full px-4 py-2 text-ink-muted hover:bg-bg-subtle"
+          >
+            {item.label}
+          </IntentLink>
+        ))}
       </Container>
     </header>
   );
@@ -48,47 +66,60 @@ const NAV = [
   { label: 'Schools', href: `/${site.defaultCity}/schools/` },
   { label: 'Colleges', href: `/${site.defaultCity}/junior-colleges/` },
   { label: 'Coaching', href: `/${site.defaultCity}/coaching-centres/` },
+  { label: 'Preschools', href: `/${site.defaultCity}/preschools/` },
+  { label: 'Hostels', href: `/${site.defaultCity}/hostels/` },
 ];
 
 export function SiteFooter() {
   return (
-    <footer className="mt-20 border-t border-line bg-bg-subtle">
-      <Container className={`grid gap-8 py-10 ${site.ownerUrl ? 'md:grid-cols-[1.2fr_1fr_1fr]' : 'md:grid-cols-[1.2fr_1fr]'}`}>
+    <footer className="mt-20 bg-bg-subtle">
+      <Container className="grid gap-8 py-14 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <div>
-          <IntentLink href="/" className="flex items-center gap-2 text-heading-3 text-ink">
-            <LogoMark className="h-7 w-7" />
-            <span>{site.name}</span>
+          <IntentLink href="/" className="flex items-center gap-2.5 text-heading-3 text-ink">
+            <LogoMark className="h-16 w-16" />
+            <span>
+              <span className="text-brand">Hyderabad</span>
+              <span className="text-accent">edu</span>
+              <span className="text-brand">.in</span>
+            </span>
           </IntentLink>
-          <p className="mt-3 max-w-md text-body-sm text-ink-muted">
-            A directory of schools, colleges, coaching centres and more in {site.defaultCityName}. Our team adds and
-            checks every listing. Contact any institution directly: we never stand in between.
+          <p className="mt-4 max-w-sm text-body-sm text-ink-muted">
+            Search and compare schools, colleges, coaching centres, tutors, hostels and study abroad consultants
+            across {site.defaultCityName}.
           </p>
         </div>
-        {site.ownerUrl && (
-          <div className="rounded-xl bg-bg p-5 shadow-sm">
-            <p className="text-label text-ink">For institutions</p>
-            <p className="mt-2 text-body-sm text-ink-muted">
-              Run a school, college or coaching centre? List it free, or keep your listing&rsquo;s photos, fees and
-              admissions up to date.
-            </p>
-            <a href={`${site.ownerUrl}/register`} className="mt-3 inline-block text-body-sm font-semibold text-brand hover:underline">
-              List your institution
-            </a>
-          </div>
-        )}
-        <div className="rounded-xl bg-bg p-5 shadow-sm">
-          <p className="flex items-center gap-2 text-label text-ink">
-            <ShieldIcon width={16} height={16} className="text-brand" />
-            Your privacy
-          </p>
-          <p className="mt-2 text-body-sm text-ink-muted">
-            No sign-up, no tracking cookies and no forms. We don&rsquo;t ask for your name, number or email, and
-            &ldquo;near me&rdquo; searches are rounded to about a kilometre and never saved.
-          </p>
+        <div>
+          <p className="text-label font-extrabold text-ink">Categories</p>
+          <ul className="mt-3 flex flex-col gap-2 text-body-sm text-ink-muted">
+            <li><IntentLink href={`/${site.defaultCity}/schools/`} className="hover:text-brand">Schools</IntentLink></li>
+            <li><IntentLink href={`/${site.defaultCity}/junior-colleges/`} className="hover:text-brand">Colleges</IntentLink></li>
+            <li><IntentLink href={`/${site.defaultCity}/coaching-centres/`} className="hover:text-brand">Coaching Centres</IntentLink></li>
+            <li><IntentLink href={`/${site.defaultCity}/preschools/`} className="hover:text-brand">Preschools</IntentLink></li>
+          </ul>
+        </div>
+        <div>
+          <p className="text-label font-extrabold text-ink">Quick Links</p>
+          <ul className="mt-3 flex flex-col gap-2 text-body-sm text-ink-muted">
+            <li><IntentLink href="/" className="hover:text-brand">Home</IntentLink></li>
+            <li><IntentLink href={`/${site.defaultCity}/`} className="hover:text-brand">Browse All</IntentLink></li>
+            {site.ownerUrl && (
+              <li><a href={`${site.ownerUrl}/register`} className="hover:text-brand">List Your Institution</a></li>
+            )}
+          </ul>
+        </div>
+        <div>
+          <p className="text-label font-extrabold text-ink">Contact</p>
+          <ul className="mt-3 flex flex-col gap-2 text-body-sm text-ink-muted">
+            <li>Hyderabad, Telangana</li>
+            <li>info@hyderabadedu.in</li>
+          </ul>
         </div>
       </Container>
       <Container className="border-t border-line py-4 text-caption text-ink-subtle">
-        Fees and admission dates change. Confirm them with the institution before you decide.
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span>&copy; {new Date().getFullYear()} Hyderabadedu.in. All rights reserved.</span>
+          <span>Fees and admission dates change. Confirm them with the institution before you decide.</span>
+        </div>
       </Container>
     </footer>
   );
