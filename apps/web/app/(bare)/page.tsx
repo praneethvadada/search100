@@ -1,4 +1,5 @@
 import { CategoryGrid } from '@/components/directory';
+import { EnquiryForm } from '@/components/enquiry-form';
 import { CheckCircleIcon, PhoneIcon, SearchIcon } from '@/components/icons';
 import { IntentLink } from '@/components/intent-link';
 import { SearchBox } from '@/components/search-box';
@@ -154,6 +155,7 @@ export default async function HomePage() {
                   </span>
                   <h3 className="text-[25px] font-extrabold tracking-[-0.02em] text-ink">{inst.name}</h3>
                   <p className="text-[#43605F]">{inst.primaryCategory.singular} &middot; {inst.area.name}</p>
+                  {inst.shortDescription && <p className="mt-1 text-[14px] leading-snug text-[#43605F]">{inst.shortDescription}</p>}
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <IntentLink href={`/${site.defaultCity}/${inst.slug}/`} className="font-bold text-brand underline underline-offset-[5px]">View details</IntentLink>
                     <IntentLink href={`/${site.defaultCity}/${inst.slug}/`} className="inline-flex min-h-[46px] items-center rounded-[26px] bg-accent px-5 font-semibold text-on-accent">Enquire</IntentLink>
@@ -186,6 +188,7 @@ export default async function HomePage() {
                 <div className="flex flex-col gap-[5px] py-2 pr-2 max-sm:px-2 max-sm:pb-3">
                   <span className="text-caption font-bold text-[#43605F]">{EVENT_CATEGORY_LABEL[ev.category] ?? ev.category}</span>
                   <h3 className="text-[23px] font-extrabold tracking-[-0.02em]">{ev.title}</h3>
+                  {ev.venue && <span className="text-[14px] text-[#43605F]">{ev.venue}</span>}
                   <IntentLink href={ev.ctaUrl ?? '#'} className="mt-auto font-bold underline underline-offset-[5px]">View details</IntentLink>
                 </div>
               </div>
@@ -205,7 +208,7 @@ export default async function HomePage() {
             <div className="overflow-hidden rounded-[22px] border border-[#BCD0CE] px-6">
               {content.announcements.map((ann, i) => (
                 <IntentLink key={ann.id} href={ann.sourceUrl ?? '#'} className={`grid grid-cols-[auto_1fr_auto] items-center gap-[18px] py-[18px] text-[15.5px] max-sm:grid-cols-[1fr_auto] ${i < content.announcements.length - 1 ? 'border-b border-[#D7E3E1]' : ''}`}>
-                  <span className={`min-w-[104px] rounded-[14px] px-3 py-[5px] text-center text-[14px] font-bold ${i === 0 ? ANNOUNCEMENT_TAG_BG.EXAMS : ANNOUNCEMENT_TAG_BG[ann.tag] ?? 'bg-[#CBE3E0]'}`}>{ann.tag.replace('_', ' ')}</span>
+                  <span className={`min-w-[104px] rounded-[14px] px-3 py-[5px] text-center text-[14px] font-bold ${ANNOUNCEMENT_TAG_BG[ann.tag] ?? 'bg-[#CBE3E0]'}`}>{ann.tag.replace('_', ' ')}</span>
                   <span>
                     <strong className="text-[17.5px] text-ink">{ann.title}</strong>
                     {ann.body && <span className="mt-0.5 block text-[15px] text-[#43605F] max-sm:hidden">{ann.body}</span>}
@@ -321,47 +324,7 @@ export default async function HomePage() {
               <div className="mt-5 flex-1 min-h-[200px] rounded-[18px] bg-bg-subtle max-sm:min-h-[120px]" />
             </div>
             <div className="p-11 max-sm:p-7">
-              <form className="grid grid-cols-2 gap-x-4 gap-y-5 text-[15px] font-semibold max-sm:grid-cols-1">
-                <label className="flex flex-col gap-1.5">
-                  Name <em className="text-[14px] font-semibold text-[#A62B12] not-italic">*</em>
-                  <input type="text" required className="min-h-[48px] rounded-[14px] border border-[#7E9A98] bg-white px-3 outline-none focus:border-brand" />
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  Gmail or other email <em className="text-[14px] font-semibold text-[#A62B12] not-italic">*</em>
-                  <input type="email" required className="min-h-[48px] rounded-[14px] border border-[#7E9A98] bg-white px-3 outline-none focus:border-brand" />
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  Phone
-                  <input type="tel" className="min-h-[48px] rounded-[14px] border border-[#7E9A98] bg-white px-3 outline-none focus:border-brand" />
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  Category
-                  <select className="min-h-[48px] rounded-[14px] border border-[#7E9A98] bg-white px-3 outline-none focus:border-brand">
-                    <option value="">Select…</option>
-                    <option>Schools</option>
-                    <option>Colleges</option>
-                    <option>Coaching</option>
-                    <option>Training</option>
-                    <option>Tutors</option>
-                    <option>Hostels</option>
-                    <option>Study Abroad</option>
-                    <option>Other</option>
-                  </select>
-                </label>
-                <label className="col-span-full flex flex-col gap-1.5">
-                  Message
-                  <textarea rows={4} className="rounded-[14px] border border-[#7E9A98] bg-white p-3 outline-none focus:border-brand" />
-                </label>
-                <div className="col-span-full my-2 flex items-start gap-2.5 text-[15px] font-normal">
-                  <input type="checkbox" required className="mt-1 h-5 w-5 shrink-0" />
-                  <span className="text-[14px] font-semibold text-[#A62B12]">I agree to the terms and conditions and privacy policy.</span>
-                </div>
-                <div className="col-span-full mt-3">
-                  <button type="submit" className="inline-flex min-h-[46px] items-center rounded-[26px] bg-accent px-8 font-bold text-on-accent hover:brightness-95">
-                    Send Enquiry
-                  </button>
-                </div>
-              </form>
+              <EnquiryForm />
             </div>
           </div>
         </section>

@@ -172,10 +172,10 @@ const DEMO_CONTENT: HomeContent = {
     { id: 5, title: 'Get Ready for the Big Exam', subtitle: 'Coaching', description: 'JEE, NEET, CLAT and competitive exam coaching centres with proven track records.', ctaText: 'Find coaching', ctaUrl: '/hyderabad/coaching-centres/', imageKey: null },
   ],
   events: [
-    { id: 1, title: 'Hackathon 2027', slug: 'hackathon-2027', description: null, category: 'HACKATHON', venue: 'HICC, Madhapur', imageKey: null, ctaUrl: null, startsAt: '2027-01-15' },
-    { id: 2, title: 'Inter-School Coding Competition', slug: 'coding-competition', description: null, category: 'COMPETITION', venue: 'Gachibowli Stadium', imageKey: null, ctaUrl: null, startsAt: '2027-01-22' },
-    { id: 3, title: 'Science Exhibition \u2014 Nehru Centre', slug: 'science-exhibition', description: null, category: 'EXHIBITION', venue: 'Nehru Centre, Worli', imageKey: null, ctaUrl: null, startsAt: '2027-02-05' },
-    { id: 4, title: 'OU Engineering College Fest', slug: 'ou-college-fest', description: null, category: 'COLLEGE_FEST', venue: 'OU Campus', imageKey: null, ctaUrl: null, startsAt: '2027-02-12' },
+    { id: 1, title: 'Hackathon 2027', slug: 'hackathon-2027', description: 'A 48-hour hackathon open to college students and professionals. Build solutions for education, healthcare and smart-city challenges.', category: 'HACKATHON', venue: 'HICC, Madhapur', imageKey: null, ctaUrl: '#', startsAt: '2027-01-15' },
+    { id: 2, title: 'Inter-School Coding Competition', slug: 'coding-competition', description: 'Students from classes 8\u201312 compete in algorithmic problem-solving and app development across three rounds.', category: 'COMPETITION', venue: 'Gachibowli Indoor Stadium', imageKey: null, ctaUrl: '#', startsAt: '2027-01-22' },
+    { id: 3, title: 'Science Exhibition \u2014 Birla Centre', slug: 'science-exhibition', description: 'Working models, robotics demos and poster presentations by school students from across Telangana.', category: 'EXHIBITION', venue: 'Birla Science Museum, Naubat Pahad', imageKey: null, ctaUrl: '#', startsAt: '2027-02-05' },
+    { id: 4, title: 'OU Engineering College Fest', slug: 'ou-college-fest', description: 'Annual technical and cultural fest with paper presentations, coding contests, workshops and live performances.', category: 'COLLEGE_FEST', venue: 'Osmania University Campus', imageKey: null, ctaUrl: '#', startsAt: '2027-02-12' },
   ],
   announcements: [
     { id: 1, title: 'Entrance examination notifications', slug: 'entrance-exams', body: 'TS EAMCET, ECET and ICET exam dates released for 2027. Check eligibility and apply before the deadline.', tag: 'EXAMS', sourceUrl: null },
@@ -189,9 +189,9 @@ const DEMO_CONTENT: HomeContent = {
     { id: 3, title: 'IELTS Coaching', slug: 'ielts-coaching', description: 'Save \u20B92,000 on IELTS and TOEFL preparation batches starting in February.', discount: '\u20B92,000 off', imageKey: null, ctaUrl: null },
   ],
   featured: [
-    { id: 1, name: 'Delhi Public School, Miyapur', slug: 'dps-miyapur', shortDescription: null, primaryCategory: { name: 'Schools', singular: 'School' }, area: { name: 'Miyapur' }, boards: [{ board: { shortName: 'CBSE' } }], media: [] },
-    { id: 2, name: 'Narayana Junior College', slug: 'narayana-jr', shortDescription: null, primaryCategory: { name: 'Junior Colleges', singular: 'Junior College' }, area: { name: 'Ameerpet' }, boards: [{ board: { shortName: 'Intermediate' } }], media: [] },
-    { id: 3, name: 'TIME Institute', slug: 'time-institute', shortDescription: null, primaryCategory: { name: 'Coaching Centres', singular: 'Coaching Centre' }, area: { name: 'Kukatpally' }, boards: [{ board: { shortName: 'CAT / GRE' } }], media: [] },
+    { id: 1, name: 'Delhi Public School, Miyapur', slug: 'dps-miyapur', shortDescription: 'CBSE school with smart classrooms, sports academy and 98% board-exam pass rate. Classes nursery through XII.', primaryCategory: { name: 'Schools', singular: 'School' }, area: { name: 'Miyapur' }, boards: [{ board: { shortName: 'CBSE' } }], media: [] },
+    { id: 2, name: 'Narayana Junior College', slug: 'narayana-jr', shortDescription: 'Top-ranked intermediate college for MPC and BiPC streams. Integrated IIT-JEE and NEET coaching with hostel facility.', primaryCategory: { name: 'Junior Colleges', singular: 'Junior College' }, area: { name: 'Ameerpet' }, boards: [{ board: { shortName: 'Intermediate' } }], media: [] },
+    { id: 3, name: 'TIME Institute', slug: 'time-institute', shortDescription: 'Established coaching centre for CAT, GRE, GMAT and bank exams. Weekend and weekday batches with online test series.', primaryCategory: { name: 'Coaching Centres', singular: 'Coaching Centre' }, area: { name: 'Kukatpally' }, boards: [{ board: { shortName: 'CAT / GRE' } }], media: [] },
   ],
   recent: [
     { id: 1, name: 'Oakridge International School', slug: 'oakridge', primaryCategory: { name: 'Schools', singular: 'School' }, area: { name: 'Gachibowli' }, media: [] },
